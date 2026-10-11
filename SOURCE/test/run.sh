@@ -19,6 +19,8 @@ WORK=$(mktemp -d)
 trap 'kill $SERVER 2>/dev/null; rm -rf "$WORK"' EXIT
 
 cp -R repo "$WORK/repo"
+# HELLO is checked against a FILES.LST, BIGFILE only by the size the server reports.
+sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
 mkdir -p "$WORK/c/DOSINST" "$WORK/c/MTCP"
 cp ../../DOSINST.EXE "$WORK/c/DOSINST/"
 cp ../build/DOSINST.EXE "$WORK/c/DOSINST/DOSINSTT.EXE"
@@ -74,10 +76,15 @@ check '^HELLO +Hello World +1\.0 +1\.0 +installed' "LIST shows HELLO as installe
 check_file "$WORK/c/APPS/HELLO/DATA/README.TXT" repo/HELLO/DATA/README.TXT "subfolder copied"
 check_file "$WORK/c/APPS/HELLO/INFO.INI" repo/HELLO/INFO.INI "INFO.INI copied"
 check_file "$WORK/c/APPS/BIGFILE/RANDOM.BIN" repo/BIGFILE/RANDOM.BIN "binary file is byte exact"
+if grep -q 'DATA.README.TXT' "$WORK/c/APPS/HELLO/INSTALL.LST"; then echo "ok    INSTALL.LST lists the installed files"; else echo "FAIL  INSTALL.LST lists the installed files"; FAILED=1; fi
+if [ ! -e "$WORK/c/APPS/HELLO/FILES.LST" ] && [ ! -e "$WORK/c/APPS/_DINEW" ]; then echo "ok    no FILES.LST copied, no temporary folder left"; else echo "FAIL  no FILES.LST copied, no temporary folder left"; FAILED=1; fi
 
 echo "--- update and remove"
 sed -i.bak 's/^version=1\.0/version=1.1/' "$WORK/repo/HELLO/INFO.INI" && rm "$WORK/repo/HELLO/INFO.INI.bak"
 printf 'New in 1.1\r\n' > "$WORK/repo/HELLO/NEW.TXT"
+rm -rf "$WORK/repo/HELLO/DATA"
+sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
+printf 'my save\r\n' > "$WORK/c/APPS/HELLO/SAVE.DAT"
 run_dos "LIST" "INSTALL HELLO" "REMOVE BIGFILE" "REMOVE NOTHERE" "LIST"
 cat "$WORK/out.txt"
 check '^HELLO +Hello World +1\.1 +1\.0 +UPDATE' "LIST shows the update"
@@ -88,6 +95,41 @@ check 'Removed C:\\APPS\\BIGFILE' "REMOVE BIGFILE"
 check 'Error: NOTHERE is not installed' "REMOVE of a missing program fails"
 check '^BIGFILE +Big File Test +2\.1\.0 +- +new' "LIST shows BIGFILE as new again"
 if [ -e "$WORK/c/APPS/BIGFILE" ]; then echo "FAIL  BIGFILE folder deleted"; FAILED=1; else echo "ok    BIGFILE folder deleted"; fi
+if [ ! -e "$WORK/c/APPS/HELLO/DATA" ]; then echo "ok    update deleted the files the new version has not"; else echo "FAIL  update deleted the files the new version has not"; FAILED=1; fi
+if [ -e "$WORK/c/APPS/HELLO/SAVE.DAT" ]; then echo "ok    update kept the user's own file"; else echo "FAIL  update kept the user's own file"; FAILED=1; fi
+
+echo "--- bad download"
+cp "$WORK/c/APPS/HELLO/HELLO.BAT" "$WORK/hello.bat.before"
+sed -i.bak 's/^version=1\.1/version=1.2/' "$WORK/repo/HELLO/INFO.INI" && rm "$WORK/repo/HELLO/INFO.INI.bak"
+sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
+printf '@echo off\r\necho Hello from DOSINST, changed after FILES.LST was written\r\n' > "$WORK/repo/HELLO/HELLO.BAT"
+run_dos "INSTALL HELLO" "LIST"
+cat "$WORK/out.txt"
+check 'Error: HELLO.HELLO\.BAT: (bad checksum|got [0-9]+ bytes)' "a file that does not match FILES.LST stops the install"
+check '^HELLO +Hello World +1\.2 +1\.1 +UPDATE' "the installed version stays 1.1"
+check_file "$WORK/c/APPS/HELLO/HELLO.BAT" "$WORK/hello.bat.before" "the installed files are untouched"
+if [ ! -e "$WORK/c/APPS/_DINEW" ]; then echo "ok    the temporary folder is removed"; else echo "FAIL  the temporary folder is removed"; FAILED=1; fi
+sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
+
+echo "--- self update"
+mkdir -p "$WORK/repo/DOSINST"
+cp ../../DOSINST.EXE "$WORK/repo/DOSINST/"
+printf '[program]\r\nname=DOSINST\r\ndescription=Self update test\r\nversion=9.9.9\r\n' > "$WORK/repo/DOSINST/INFO.INI"
+printf 'Only in 9.9.9\r\n' > "$WORK/repo/DOSINST/NOTE.TXT"
+printf 'SERVER=example.invalid\r\n' > "$WORK/repo/DOSINST/DOSINST.CFG"
+sh ../../server/mkfiles.sh "$WORK/repo/DOSINST"
+cp "$WORK/c/DOSINST/DOSINST.CFG" "$WORK/dosinst.cfg.before"
+VERSION=$(sed -n 's/^#define VERSION_STR *"\(.*\)".*/\1/p' ../DOSINST.CPP)
+run_dos "LIST" "INSTALL DOSINST" "LIST" "REMOVE DOSINST"
+cat "$WORK/out.txt"
+check "^DOSINST +DOSINST +9\.9\.9 +$VERSION +UPDATE" "LIST offers the update of DOSINST itself"
+check 'Installed DOSINST 9\.9\.9 to C:\\DOSINST$' "DOSINST installs into its own folder"
+check '^DOSINST +DOSINST +9\.9\.9 +9\.9\.9 +installed' "LIST shows DOSINST up to date"
+check 'Error: DOSINST does not remove itself' "DOSINST cannot remove itself"
+check_file "$WORK/c/DOSINST/NOTE.TXT" "$WORK/repo/DOSINST/NOTE.TXT" "the new files of DOSINST arrived"
+check_file "$WORK/c/DOSINST/DOSINST.CFG" "$WORK/dosinst.cfg.before" "DOSINST.CFG is kept"
+if [ ! -e "$WORK/c/APPS/DOSINST" ]; then echo "ok    nothing went to C:\\APPS\\DOSINST"; else echo "FAIL  nothing went to C:\\APPS\\DOSINST"; FAILED=1; fi
+rm -rf "$WORK/repo/DOSINST"
 
 echo "--- local only"
 rm -rf "$WORK/repo/HELLO"

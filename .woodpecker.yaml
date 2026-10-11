@@ -6,6 +6,11 @@
 # A tag (vX.Y.Z, the same as VERSION_STR in SOURCE/DOSINST.CPP) also publishes a Gitea
 # release: DOSINST-<tag>.zip with the DOSINST folder to install, and DOSINST.EXE alone,
 # for updating an installed DOSINST.
+#
+# A tag also puts DOSINST into its own program store (ftp://ftp.teletypegames.org), so an
+# installed DOSINST offers its update: the store step writes the DOSINST folder with an
+# INFO.INI and a FILES.LST into the server's /srv/stacks/dosinst/programs. The volume needs
+# the repository to be trusted for volumes in Woodpecker (Repo settings -> Trusted).
 when:
   - event: [push, manual]
     branch: master
@@ -34,5 +39,15 @@ steps:
       - apk add --no-cache curl jq zip
       - scripts/ci-package.sh
       - scripts/ci-upload.sh
+    when:
+      - event: tag
+
+  # Only on a tag, after the release: an installed DOSINST updates itself from the store.
+  - name: store
+    image: alpine
+    volumes:
+      - /srv/stacks/dosinst/programs:/store
+    commands:
+      - scripts/ci-store.sh
     when:
       - event: tag

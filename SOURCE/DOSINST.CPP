@@ -4,7 +4,13 @@
    Every folder in the server's root is one program, described by its INFO.INI
    (NAME, DESCRIPTION, VERSION). Installing copies the whole folder to DEST\<folder>,
    INFO.INI included, so the installed version is read from there. Removing deletes
-   DEST\<folder>.
+   DEST\<folder>. The DOSINST folder of the server is DOSINST itself: it goes to the
+   folder of DOSINST.EXE, without touching DOSINST.CFG.
+
+   An install or update first downloads the folder to <parent>\_DINEW and checks every
+   file (CRC32 and size from the server's FILES.LST, or the size from SIZE), and only then
+   moves the files into place, INFO.INI last. INSTALL.LST lists the installed files, so an
+   update deletes the files the new version no longer has and keeps everything else.
 
    Uses the mTCP TCP/IP library (GPLv3), see MTCP\COPYING.TXT.
 */
@@ -31,7 +37,7 @@
 #include "timer.h"
 
 
-#define VERSION_STR    "0.1.0"
+#define VERSION_STR    "0.2.0"
 
 #define MAX_PROGS      (200)
 #define LIST_BUF_SIZE  (8192)
@@ -41,6 +47,12 @@
 #define REPLY_TIMEOUT  (20000ul)
 #define DATA_TIMEOUT   (30000ul)
 #define MAX_DEPTH      (8)
+#define MANIFEST_SIZE  (16384u)
+
+#define SELF_DIR       "DOSINST"
+#define TEMP_DIR       "_DINEW"
+#define SERVER_LIST    "FILES.LST"
+#define LOCAL_LIST     "INSTALL.LST"
 
 struct Program {
   char dir[13];
@@ -62,6 +74,7 @@ static char CfgUser[40]     = "anonymous";
 static char CfgPass[40]     = "dosinst@";
 static char CfgRoot[80]     = "/";
 static char CfgDest[64]     = "C:\\APPS";
+static char SelfDir[128]    = "";
 
 static Program *Progs;
 static int ProgCount;
@@ -142,6 +155,25 @@ static int isDosName( const char *name ) {
 }
 
 
+/* ---------------------------------------------------------------- CRC32 (zlib) */
+
+static uint32_t CrcTable[256];
+
+static void crcInit( void ) {
+  for ( uint16_t i = 0; i < 256; i++ ) {
+    uint32_t c = i;
+    for ( int k = 0; k < 8; k++ ) c = ( c & 1 ) ? 0xEDB88320ul ^ ( c >> 1 ) : c >> 1;
+    CrcTable[i] = c;
+  }
+}
+
+static uint32_t crcUpdate( uint32_t crc, const uint8_t *buf, uint16_t len ) {
+  crc = ~crc;
+  while ( len-- ) crc = CrcTable[( crc ^ *buf++ ) & 0xFF] ^ ( crc >> 8 );
+  return ~crc;
+}
+
+
 /* ---------------------------------------------------------------- INI files */
 
 static void parseIni( char *text, Program *p, uint8_t remote ) {
@@ -179,9 +211,19 @@ static int readFile( const char *path, char *buf, int size ) {
   return n;
 }
 
+static int isSelf( const char *dir ) {
+  return stricmp( dir, SELF_DIR ) == 0;
+}
+
+/* Where a program is installed: DEST\<folder>, or the folder of DOSINST.EXE for DOSINST. */
+static void progDir( char *out, const char *dir ) {
+  if ( isSelf( dir ) ) strcpy( out, SelfDir );
+  else joinLocal( out, CfgDest, dir );
+}
+
 static int isInstalled( const char *dir ) {
   char path[128];
-  joinLocal( path, CfgDest, dir );
+  progDir( path, dir );
   joinLocal( path, path, "INFO.INI" );
   return access( path, 0 ) == 0;
 }
@@ -190,12 +232,13 @@ static void readLocal( Program *p ) {
   static char buf[INI_BUF_SIZE];
   char path[128];
   p->local[0] = 0;
-  joinLocal( path, CfgDest, p->dir );
+  progDir( path, p->dir );
   joinLocal( path, path, "INFO.INI" );
   if ( readFile( path, buf, sizeof( buf ) ) >= 0 ) {
     parseIni( buf, p, 0 );
     if ( p->local[0] == 0 ) strcpy( p->local, "?" );
   }
+  else if ( isSelf( p->dir ) ) strcpy( p->local, VERSION_STR );
 }
 
 static Status statusOf( Program *p ) {
@@ -210,6 +253,13 @@ static void exeDir( char *out, const char *argv0 ) {
   char *slash = strrchr( out, '\\' );
   if ( slash ) slash[1] = 0;
   else out[0] = 0;
+}
+
+static void setSelfDir( const char *argv0 ) {
+  if ( strchr( argv0, '\\' ) ) exeDir( SelfDir, argv0 );
+  else getcwd( SelfDir, sizeof( SelfDir ) );
+  int len = strlen( SelfDir );
+  if ( len > 3 && SelfDir[len - 1] == '\\' ) SelfDir[len - 1] = 0;
 }
 
 static int loadConfig( const char *argv0 ) {
@@ -531,12 +581,14 @@ struct Sink {
   uint16_t memSize;
   uint16_t memLen;
   uint32_t total;
+  uint32_t crc;
   const char *label;
 };
 
 static int sinkWrite( Sink *s, uint8_t *buf, uint16_t len ) {
   s->total += len;
   if ( s->file ) {
+    s->crc = crcUpdate( s->crc, buf, len );
     if ( fwrite( buf, 1, len, s->file ) != len ) {
       setError( "Disk full?" );
       return -1;
@@ -655,7 +707,8 @@ static int ftpGetMem( const char *path, char *buf, uint16_t size ) {
   return ftpTransfer( &s, "RETR %s", path );
 }
 
-static int ftpGetFile( const char *rpath, const char *lpath, const char *label ) {
+/* Downloads rpath to lpath; *crc and *size get what arrived. */
+static int ftpGetFile( const char *rpath, const char *lpath, const char *label, uint32_t *crc, uint32_t *size ) {
   _dos_setfileattr( lpath, _A_NORMAL );
   Sink s;
   memset( &s, 0, sizeof( s ) );
@@ -667,12 +720,17 @@ static int ftpGetFile( const char *rpath, const char *lpath, const char *label )
   }
   progress( "%s", label );
   int rc = ftpTransfer( &s, "RETR %s", rpath );
-  fclose( s.file );
+  if ( fclose( s.file ) && rc == 0 ) {
+    setError( "Cannot write %s (disk full?)", lpath );
+    rc = -1;
+  }
   if ( rc ) {
     if ( rc > 0 ) setError( "Cannot download %s: %s", rpath, Reply );
     unlink( lpath );
     return -1;
   }
+  *crc = s.crc;
+  *size = s.total;
   return 0;
 }
 
@@ -759,7 +817,67 @@ static Program *findProg( const char *dir ) {
 
 /* ---------------------------------------------------------------- install / remove */
 
-static int copyTree( const char *rpath, const char *lpath, const char *shown, int depth ) {
+static char *Manifest;           /* the server's FILES.LST: "crc32 size path" per line */
+static FILE *NewList;            /* INSTALL.LST being written in the temporary folder */
+static const char *InstallDir;   /* the program's folder name, for the progress line */
+
+/* Path names compare case-insensitively, '/' and '\' alike. */
+static int samePath( const char *a, const char *b ) {
+  for ( ; *a && *b; a++, b++ ) {
+    char x = ( *a == '/' ) ? '\\' : *a, y = ( *b == '/' ) ? '\\' : *b;
+    if ( x >= 'a' && x <= 'z' ) x -= 32;
+    if ( y >= 'a' && y <= 'z' ) y -= 32;
+    if ( x != y ) return 0;
+  }
+  return *a == *b;
+}
+
+static int manifestFind( const char *rel, uint32_t *crc, uint32_t *size ) {
+  if ( Manifest == NULL ) return 0;
+  const char *line = Manifest;
+  while ( *line ) {
+    char path[128];
+    unsigned long c, n;
+    if ( sscanf( line, "%lx %lu %127s", &c, &n, path ) == 3 && samePath( path, rel ) ) {
+      *crc = c;
+      *size = n;
+      return 1;
+    }
+    const char *next = strchr( line, '\n' );
+    if ( next == NULL ) break;
+    line = next + 1;
+  }
+  return 0;
+}
+
+static int downloadChecked( const char *r, const char *l, const char *rel ) {
+  char label[80];
+  uint32_t wantCrc = 0, wantSize = 0, crc, size;
+  int haveCrc = manifestFind( rel, &wantCrc, &wantSize );
+  int haveSize = haveCrc;
+  if ( !haveSize ) {
+    int code = ftpCmd( "SIZE %s", r );
+    if ( code < 0 ) return -1;
+    if ( code == 213 ) {
+      wantSize = strtoul( Reply + 4, NULL, 10 );
+      haveSize = 1;
+    }
+  }
+  joinLocal( label, InstallDir, rel );
+  if ( ftpGetFile( r, l, label, &crc, &size ) ) return -1;
+  if ( haveSize && size != wantSize ) {
+    setError( "%s: got %lu bytes instead of %lu", label, size, wantSize );
+    return -1;
+  }
+  if ( haveCrc && crc != wantCrc ) {
+    setError( "%s: bad checksum", label );
+    return -1;
+  }
+  fprintf( NewList, "%s\r\n", rel );
+  return 0;
+}
+
+static int copyTree( const char *rpath, const char *lpath, const char *rel, int depth ) {
   if ( depth > MAX_DEPTH ) {
     setError( "Folders nested too deep: %s", rpath );
     return -1;
@@ -776,38 +894,197 @@ static int copyTree( const char *rpath, const char *lpath, const char *shown, in
 
   char *name = list;
   for ( int i = 0; rc == 0 && i < count; i++, name += strlen( name ) + 1 ) {
-    if ( depth == 0 && stricmp( name, "INFO.INI" ) == 0 ) continue;
+    if ( depth == 0 && ( stricmp( name, SERVER_LIST ) == 0 || stricmp( name, LOCAL_LIST ) == 0 ||
+                         ( isSelf( InstallDir ) && stricmp( name, "DOSINST.CFG" ) == 0 ) ) ) continue;
     if ( !isDosName( name ) ) {
       setError( "Not a DOS file name: %s/%s", rpath, name );
       rc = -1;
       break;
     }
-    char r[160], l[128], label[80];
+    char r[160], l[128], childRel[128];
     joinRemote( r, rpath, name );
     joinLocal( l, lpath, name );
-    joinLocal( label, shown, name );
+    if ( *rel ) joinLocal( childRel, rel, name );
+    else strcpy( childRel, name );
     int code = ftpCmd( "CWD %s", r );
     if ( code < 0 ) rc = -1;
-    else if ( code == 250 ) rc = copyTree( r, l, label, depth + 1 );
-    else rc = ftpGetFile( r, l, label );
+    else if ( code == 250 ) rc = copyTree( r, l, childRel, depth + 1 );
+    else rc = downloadChecked( r, l, childRel );
   }
   free( list );
   return rc;
 }
 
-static int installProg( Program *p ) {
-  char rpath[160], lpath[128], r[160], l[128];
-  LastError[0] = 0;
-  if ( ftpOpen( ) ) return -1;
-  joinRemote( rpath, CfgRoot, p->dir );
-  joinLocal( lpath, CfgDest, p->dir );
-  int rc = copyTree( rpath, lpath, p->dir, 0 );
-  if ( rc == 0 ) {
-    joinRemote( r, rpath, "INFO.INI" );
-    joinLocal( l, lpath, "INFO.INI" );
-    rc = ftpGetFile( r, l, "INFO.INI" );
+/* Moves every file of src into dst (same drive), replacing what is there; INFO.INI of the
+   top folder is left for last. */
+static int moveTree( const char *src, const char *dst, int top ) {
+  char pattern[128], from[128], to[128];
+  struct find_t ft;
+  int rc = 0;
+  if ( makeDirs( dst ) ) return -1;
+  joinLocal( pattern, src, "*.*" );
+  unsigned more = _dos_findfirst( pattern, _A_SUBDIR | _A_HIDDEN | _A_SYSTEM | _A_RDONLY, &ft );
+  while ( more == 0 && rc == 0 ) {
+    if ( ft.name[0] != '.' && !( top && stricmp( ft.name, "INFO.INI" ) == 0 ) ) {
+      joinLocal( from, src, ft.name );
+      joinLocal( to, dst, ft.name );
+      if ( ft.attrib & _A_SUBDIR ) rc = moveTree( from, to, 0 );
+      else {
+        _dos_setfileattr( to, _A_NORMAL );
+        unlink( to );
+        if ( rename( from, to ) ) {
+          setError( "Cannot move %s", to );
+          rc = -1;
+        }
+      }
+    }
+    more = _dos_findnext( &ft );
   }
+  return rc;
+}
+
+static int listHas( const char *list, const char *rel ) {
+  const char *line = list;
+  while ( *line ) {
+    char path[128];
+    int n = 0;
+    while ( line[n] && line[n] != '\r' && line[n] != '\n' && n < 127 ) {
+      path[n] = line[n];
+      n++;
+    }
+    path[n] = 0;
+    if ( samePath( path, rel ) ) return 1;
+    line += n;
+    while ( *line == '\r' || *line == '\n' ) line++;
+  }
+  return 0;
+}
+
+/* Deletes the files of the old INSTALL.LST that the new one does not have, and the
+   folders this leaves empty. */
+static void removeStale( const char *target, const char *oldList, const char *newList ) {
+  const char *line = oldList;
+  while ( *line ) {
+    char rel[128], path[160];
+    int n = 0;
+    while ( line[n] && line[n] != '\r' && line[n] != '\n' && n < 127 ) {
+      rel[n] = line[n];
+      n++;
+    }
+    rel[n] = 0;
+    line += n;
+    while ( *line == '\r' || *line == '\n' ) line++;
+    if ( rel[0] == 0 || strstr( rel, ".." ) || listHas( newList, rel ) ) continue;
+    joinLocal( path, target, rel );
+    _dos_setfileattr( path, _A_NORMAL );
+    unlink( path );
+    char *slash;
+    while ( ( slash = strrchr( path, '\\' ) ) != NULL && strlen( path ) > strlen( target ) ) {
+      *slash = 0;
+      if ( strlen( path ) <= strlen( target ) || rmdir( path ) ) break;
+    }
+  }
+}
+
+static char *readWhole( const char *path ) {
+  FILE *f = fopen( path, "rb" );
+  if ( f == NULL ) return NULL;
+  char *buf = (char *)malloc( MANIFEST_SIZE );
+  if ( buf ) {
+    int n = fread( buf, 1, MANIFEST_SIZE - 1, f );
+    buf[n] = 0;
+  }
+  fclose( f );
+  return buf;
+}
+
+static int installProg( Program *p ) {
+  char rpath[160], target[128], temp[128], r[160], from[128], to[128];
+  int rc;
+  LastError[0] = 0;
+
+  progDir( target, p->dir );
+  strcpy( temp, target );
+  char *slash = strrchr( temp, '\\' );
+  if ( slash == NULL ) {
+    setError( "Bad folder %s", target );
+    return -1;
+  }
+  slash[1] = 0;
+  strcat( temp, TEMP_DIR );
+  if ( access( temp, 0 ) == 0 ) removeTree( temp );
+  if ( makeDirs( temp ) ) return -1;
+
+  if ( ftpOpen( ) ) {
+    rmdir( temp );
+    return -1;
+  }
+  joinRemote( rpath, CfgRoot, p->dir );
+  InstallDir = p->dir;
+
+  Manifest = (char *)malloc( MANIFEST_SIZE );
+  if ( Manifest == NULL ) {
+    setError( "Not enough memory" );
+    ftpClose( );
+    return -1;
+  }
+  joinRemote( r, rpath, SERVER_LIST );
+  rc = ftpGetMem( r, Manifest, MANIFEST_SIZE );
+  if ( rc > 0 ) {
+    free( Manifest );
+    Manifest = NULL;
+    rc = 0;
+  }
+
+  joinLocal( to, temp, LOCAL_LIST );
+  NewList = rc ? NULL : fopen( to, "wb" );
+  if ( rc == 0 && NewList == NULL ) {
+    setError( "Cannot write %s", to );
+    rc = -1;
+  }
+  if ( rc == 0 ) rc = copyTree( rpath, temp, "", 0 );
+  if ( NewList ) fclose( NewList );
+  NewList = NULL;
   ftpClose( );
+  free( Manifest );
+  Manifest = NULL;
+
+  if ( rc == 0 ) {
+    joinLocal( from, temp, "INFO.INI" );
+    if ( access( from, 0 ) ) {
+      setError( "No INFO.INI in %s on the server", p->dir );
+      rc = -1;
+    }
+  }
+  if ( rc ) {
+    char keep[80];
+    strcpy( keep, LastError );
+    removeTree( temp );
+    strcpy( LastError, keep );
+    return -1;
+  }
+
+  progress( "Installing %s", p->dir );
+  joinLocal( from, target, LOCAL_LIST );
+  char *oldList = readWhole( from );
+  joinLocal( from, temp, LOCAL_LIST );
+  char *newList = readWhole( from );
+
+  rc = moveTree( temp, target, 1 );
+  if ( rc == 0 ) {
+    joinLocal( from, temp, "INFO.INI" );
+    joinLocal( to, target, "INFO.INI" );
+    _dos_setfileattr( to, _A_NORMAL );
+    unlink( to );
+    if ( rename( from, to ) ) {
+      setError( "Cannot move %s", to );
+      rc = -1;
+    }
+  }
+  if ( rc == 0 && oldList && newList ) removeStale( target, oldList, newList );
+  free( oldList );
+  free( newList );
+  if ( rc == 0 ) removeTree( temp );
   readLocal( p );
   return rc;
 }
@@ -815,11 +1092,15 @@ static int installProg( Program *p ) {
 static int removeProg( Program *p ) {
   char path[128];
   LastError[0] = 0;
+  if ( isSelf( p->dir ) ) {
+    setError( "DOSINST does not remove itself" );
+    return -1;
+  }
   if ( !isDosName( p->dir ) || !isInstalled( p->dir ) ) {
     setError( "%s is not installed", p->dir );
     return -1;
   }
-  joinLocal( path, CfgDest, p->dir );
+  progDir( path, p->dir );
   int rc = removeTree( path );
   p->local[0] = 0;
   return rc;
@@ -1074,7 +1355,8 @@ static void runMenu( void ) {
       int update = p->local[0] != 0;
       rc = installProg( p );
       drawScreen( sel, top );
-      sprintf( msg, "%s %s %s", update ? "Updated" : "Installed", p->name, p->version );
+      sprintf( msg, "%s %s %s%s", update ? "Updated" : "Installed", p->name, p->version,
+               isSelf( p->dir ) ? " - restart DOSINST to use it" : "" );
       showResult( rc, msg );
       continue;
     }
@@ -1116,7 +1398,9 @@ static int cmdInstall( const char *dir ) {
     printf( "Error: %s\n", LastError );
     return 1;
   }
-  printf( "Installed %s %s to %s\\%s\n", p->name, p->version, CfgDest, p->dir );
+  char where[128];
+  progDir( where, p->dir );
+  printf( "Installed %s %s to %s\n", p->name, p->version, where );
   return 0;
 }
 
@@ -1128,7 +1412,9 @@ static int cmdRemove( const char *dir ) {
     printf( "Error: %s\n", LastError );
     return 1;
   }
-  printf( "Removed %s\\%s\n", CfgDest, dir );
+  char where[128];
+  progDir( where, dir );
+  printf( "Removed %s\n", where );
   return 0;
 }
 
@@ -1147,6 +1433,8 @@ int main( int argc, char *argv[] ) {
     return 0;
   }
   if ( loadConfig( argv[0] ) ) return 1;
+  setSelfDir( argv[0] );
+  crcInit( );
 
   Progs = (Program *)malloc( MAX_PROGS * sizeof( Program ) );
   if ( Progs == NULL ) {

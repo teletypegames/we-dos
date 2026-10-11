@@ -12,6 +12,7 @@ DOSINST installs, updates and removes programs on DOS machines from a read-only 
 /                     (PATH in DOSINST.CFG)
   HELLO/
     INFO.INI          <- name, description, version
+    FILES.LST         <- optional: CRC32 and size of every file (server/mkfiles.sh)
     HELLO.EXE
     DATA/LEVEL1.DAT   <- subfolders are copied too
   OTHER/
@@ -28,12 +29,14 @@ version=1.0
 
 - Folders without an `INFO.INI` are skipped.
 - File and folder names must be DOS 8.3 names (`HELLO.EXE`, not `hello-world.exe`). DOSINST stops with an error when it finds another name.
+- `FILES.LST` (`crc32 size path` per line) lets DOSINST check every download. `server/mkfiles.sh FOLDER` writes it; run it whenever the folder changes. Without it, DOSINST checks only the size, with the FTP `SIZE` command.
 - The server must allow passive mode (`PASV`). DOSINST connects to the data port on the server's own address and ignores the address in the PASV reply, so it also works behind NAT.
 
 ## Installing, updating, removing
 
-- **Install**: the folder is copied to `DEST\<folder>`, including `INFO.INI`. `INFO.INI` is copied last, so an interrupted install is not shown as done.
-- **Update**: if the installed `INFO.INI` has a different version than the server's, the program is shown as `UPDATE`. Installing again copies the folder over the old one. Files that exist only locally (saves, settings) are kept.
+- **Install**: the folder is first downloaded to `_DINEW` next to the target folder and every file is checked (CRC32 and size from `FILES.LST`, or the size). Only when all of it arrived intact are the files moved to `DEST\<folder>`, `INFO.INI` last. A broken or interrupted download leaves the installed program as it was.
+- **Update**: if the installed `INFO.INI` has a different version than the server's, the program is shown as `UPDATE`. Installing again replaces its files. `INSTALL.LST` in the program's folder lists what DOSINST installed, so an update deletes the files the new version no longer has; files that exist only locally (saves, settings) are kept.
+- **DOSINST itself**: the store's `DOSINST` folder is DOSINST. It is installed into the folder of `DOSINST.EXE` (not `DEST`), so DOSINST shows and installs its own updates; `DOSINST.CFG` is never overwritten, and DOSINST does not remove itself. Start it again after an update.
 - **Remove**: deletes `DEST\<folder>` with everything in it.
 - A program that is installed but no longer on the server is shown as `local only`; it can be removed.
 
@@ -115,7 +118,7 @@ To try it against a local server, start `FTP_ROOT=SOURCE/test/repo python3 serve
 
 ## Releases
 
-Woodpecker (`.woodpecker.yaml`) builds and tests every push: `scripts/ci-toolchain.sh` installs the pinned Open Watcom and DOSBox Staging into a Debian image, `scripts/ci-build.sh` builds, `scripts/ci-test.sh` runs `SOURCE/test/run.sh`. A `vX.Y.Z` tag, which has to match `VERSION_STR` in `SOURCE/DOSINST.CPP`, also publishes a Gitea release with `RELEASE_NOTES.md` as its text and two files: `DOSINST-vX.Y.Z.zip` (the `DOSINST` folder to install) and `DOSINST.EXE` (to update an installed DOSINST). The upload (`scripts/ci-upload.sh`) uses the `gitea_token` repository secret, or Woodpecker's forge credential when there is one.
+Woodpecker (`.woodpecker.yaml`) builds and tests every push: `scripts/ci-toolchain.sh` installs the pinned Open Watcom and DOSBox Staging into a Debian image, `scripts/ci-build.sh` builds, `scripts/ci-test.sh` runs `SOURCE/test/run.sh`. A `vX.Y.Z` tag, which has to match `VERSION_STR` in `SOURCE/DOSINST.CPP`, also publishes a Gitea release with `RELEASE_NOTES.md` as its text and two files: `DOSINST-vX.Y.Z.zip` (the `DOSINST` folder to install) and `DOSINST.EXE` (to update an installed DOSINST). The same tag puts DOSINST into the store (`scripts/ci-store.sh`, the `store` step, which needs the repository trusted for volumes), so installed copies update themselves. The upload (`scripts/ci-upload.sh`) uses the `gitea_token` repository secret, or Woodpecker's forge credential when there is one.
 
 ```sh
 git tag v0.1.0
