@@ -4,3 +4,8 @@ programs/*
 SOURCE/build/
 .DS_Store
 dist/
+# Written when this checkout is also the installed DOSINST (C:\DOSINST in DOSBox)
+/INFO.INI
+/INSTALL.LST
+/*.NEW
+_DINEW/
