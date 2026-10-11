@@ -1,0 +1,130 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "dosinst.h"
+#include "../controller/cli_controller.h"
+#include "../controller/menu_controller.h"
+#include "../lib/core/error.h"
+#include "../lib/core/str.h"
+#include "../lib/platform/idle.h"
+#include "../lib/platform/network.h"
+#include "../lib/platform/text_output.h"
+#include "../lib/ui/canvas.h"
+#include "../model/build_profile.h"
+#include "../model/config.h"
+#include "../model/program_list.h"
+#include "../platform/self_updater.h"
+#include "../repository/fs/fs_installed_program_repository.h"
+#include "../repository/fs/fs_staging_area.h"
+#include "../repository/ftp/ftp_program_repository.h"
+#include "../repository/fs/ini_config_repository.h"
+#include "../service/catalog_service.h"
+#include "../service/install_service.h"
+#include "../service/remove_service.h"
+#include "../view/cli_view.h"
+#include "../view/menu_view.h"
+
+class NetworkIdle : public Idle {
+public:
+  explicit NetworkIdle( Network &network ) : network_( network ) {}
+  void idle() { network_.idle(); }
+
+private:
+  Network &network_;
+};
+
+enum Command { CommandMenu, CommandList, CommandInstall, CommandRemove, CommandUsage };
+
+static bool isHelp( const char *arg ) {
+  return strcmp( arg, "/?" ) == 0 || cmpi( arg, "-h" ) == 0;
+}
+
+static Command commandOf( int argc, char *argv[] ) {
+  if ( argc == 1 ) return CommandMenu;
+  if ( cmpi( argv[1], "LIST" ) == 0 ) return CommandList;
+  if ( cmpi( argv[1], "INSTALL" ) == 0 && argc == 3 ) return CommandInstall;
+  if ( cmpi( argv[1], "REMOVE" ) == 0 && argc == 3 ) return CommandRemove;
+  return CommandUsage;
+}
+
+/* DOSINST put together: the members are built in this order. */
+struct Dosinst {
+  Dosinst( Machine &m, Progress &progress );
+
+  Error error;
+  Config config;
+  ProgramList programs;
+  FtpProgramRepository remote;
+  FsInstalledProgramRepository installed;
+  FsStagingArea staging;
+  CatalogService catalog;
+  InstallService installer;
+  RemoveService remover;
+};
+
+Dosinst::Dosinst( Machine &m, Progress &progress )
+  : remote( m.network, m.clock, config, progress, error ), installed( m.fs, config.dest, m.selfDir, m.profile, error ),
+    staging( m.fs, error ), catalog( remote, installed, m.profile, programs, error ),
+    installer( remote, installed, staging, m.updater, catalog, m.profile, progress, error ),
+    remover( installed, m.profile, error ) {}
+
+/* The progress goes to the view of the command, which only exists after the config. */
+class ProgressRelay : public Progress {
+public:
+  ProgressRelay() : target( NULL ) {}
+  void report( const char *text ) {
+    if ( target ) target->report( text );
+  }
+  Progress *target;
+};
+
+static int runCommand( Machine &m, Dosinst &app, Command command, char *argv[] ) {
+  CliView cliView( m.out );
+  CliController cli( app.catalog, app.installer, app.remover, app.programs, cliView, m.profile, app.error );
+  if ( command == CommandUsage ) return cli.usage( 1 );
+  if ( command == CommandList ) return cli.list();
+  if ( command == CommandInstall ) return cli.install( argv[2] );
+  return cli.remove( argv[2] );
+}
+
+static void runMenu( Machine &m, Dosinst &app, ProgressRelay &relay ) {
+  Canvas canvas( m.screen );
+  MenuView view( canvas, app.config, m.profile );
+  NetworkIdle idle( m.network );
+  MenuController menu( app.catalog, app.installer, app.remover, app.programs, view, m.keyboard, idle, app.config,
+                       m.profile, app.error );
+  relay.target = &view;
+  menu.run();
+  relay.target = NULL;
+}
+
+int runDosinst( Machine &m, int argc, char *argv[] ) {
+  if ( m.updater.completePending( argc, argv ) ) return 0;
+  CliView cliView( m.out );
+  if ( argc > 1 && isHelp( argv[1] ) ) {
+    cliView.printUsage( m.profile );
+    return 0;
+  }
+  ProgressRelay relay;
+  Dosinst *app = new Dosinst( m, relay );
+  if ( app == NULL ) {
+    cliView.printMessage( "Not enough memory" );
+    return 1;
+  }
+  int rc = 1;
+  IniConfigRepository configs( m.fs, m.selfDir, app->error );
+  if ( !configs.load( app->config ) ) cliView.printMessage( app->error.text() );
+  else {
+    Command command = commandOf( argc, argv );
+    relay.target = &cliView;
+    if ( command == CommandMenu ) {
+      runMenu( m, *app, relay );
+      rc = 0;
+    }
+    else rc = runCommand( m, *app, command, argv );
+    app->remote.shutdown();
+    m.updater.finish();
+  }
+  delete app;
+  return rc;
+}

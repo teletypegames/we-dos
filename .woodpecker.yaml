@@ -1,10 +1,13 @@
-# Builds DOSINST.EXE (DOS) and DOSINSTW.EXE (Win32) with Open Watcom and runs the
-# end-to-end tests: SOURCE/test/run.sh serves SOURCE/test/repo over FTP and runs DOSINST in
-# a headless DOSBox Staging (NE2000 + mTCP), SOURCE/test/runw32.sh runs DOSINSTW under
-# Wine; both list, install, update and remove programs and update themselves.
-# scripts/ci-toolchain.sh installs the pinned Open Watcom and DOSBox Staging, and Wine.
+# First the fast checks (scripts/ci-check.sh): the code style, the layers and the unit
+# tests on the host (SOURCE/test/unit). Then it builds DOSINST.EXE (DOS) and DOSINSTW.EXE
+# (Win32) with Open Watcom and runs the end-to-end tests: SOURCE/test/run.sh serves
+# SOURCE/test/repo over FTP and runs DOSINST in a headless DOSBox Staging (NE2000 + mTCP),
+# SOURCE/test/runw32.sh runs DOSINSTW under Wine; both list, install, update and remove
+# programs and update themselves.
+# scripts/ci-toolchain.sh installs the pinned Open Watcom, DOSBox Staging and clang-format,
+# and Wine.
 #
-# A tag (vX.Y.Z, the same as VERSION_STR in SOURCE/DOSINST.CPP) also publishes a Gitea
+# A tag (vX.Y.Z, the same as Version in SOURCE/app/version.h) also publishes a Gitea
 # release: DOSINST-<tag>.zip and DOSINSTW-<tag>.zip with the folders to install, and the
 # two executables alone.
 #
@@ -23,6 +26,7 @@ steps:
     image: debian:bookworm-slim
     commands:
       - scripts/ci-toolchain.sh
+      - scripts/ci-check.sh
       - scripts/ci-build.sh
       - scripts/ci-test.sh
 

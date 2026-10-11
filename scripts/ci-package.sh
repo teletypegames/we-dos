@@ -7,7 +7,7 @@
 #   scripts/ci-package.sh            the tag from Woodpecker (CI_COMMIT_TAG)
 #   TAG=v1.2.3 scripts/ci-package.sh
 #
-# The tag has to match VERSION_STR in SOURCE/DOSINST.CPP, which the menu shows.
+# The tag has to match Version in SOURCE/app/version.h, which the menu shows.
 # Both must already be built (scripts/ci-build.sh, the pipeline's test step).
 set -eu
 
@@ -21,8 +21,8 @@ die() { echo "[ci-package] error: $*" >&2; exit 1; }
 for exe in DOSINST.EXE DOSINSTW.EXE; do
   [ -f "$exe" ] || die "$exe is not built — run scripts/ci-build.sh first"
 done
-SOURCE_VERSION="$(sed -n 's/^#define VERSION_STR *"\(.*\)".*/\1/p' SOURCE/DOSINST.CPP)"
-[ "v$SOURCE_VERSION" = "$TAG" ] || die "the tag $TAG does not match VERSION_STR $SOURCE_VERSION in SOURCE/DOSINST.CPP"
+SOURCE_VERSION="$(sed -n 's/^static const char Version\[\] = "\(.*\)";/\1/p' SOURCE/app/version.h)"
+[ "v$SOURCE_VERSION" = "$TAG" ] || die "the tag $TAG does not match Version $SOURCE_VERSION in SOURCE/app/version.h"
 
 rm -rf "$DIST"
 mkdir -p "$DIST"

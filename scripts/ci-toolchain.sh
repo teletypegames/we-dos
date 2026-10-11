@@ -1,8 +1,8 @@
 #!/bin/sh
 # Install what the pipeline needs into a Debian image: Open Watcom v2 (the compiler, for
 # DOS and Win32), DOSBox Staging (the DOS tests run DOSINST in it, with its NE2000
-# emulation), Wine (the Win32 tests) and Python with pyftpdlib (the tests' FTP server).
-# Both downloads are pinned releases.
+# emulation), Wine (the Win32 tests), Python with pyftpdlib (the tests' FTP server), g++
+# (the unit tests) and clang-format (the code style). The downloads are pinned releases.
 #
 #   OW_RELEASE       Open Watcom release tag      (default: 2026-10-01-Build)
 #   DOSBOX_VERSION   DOSBox Staging release tag   (default: v0.83.0)
@@ -12,6 +12,8 @@
 # DOSBox Staging to /opt/dosbox-staging.
 set -eu
 
+CLANG_FORMAT_VERSION="${CLANG_FORMAT_VERSION:-18.1.8}"
+
 OW_RELEASE="${OW_RELEASE:-2026-10-01-Build}"
 DOSBOX_VERSION="${DOSBOX_VERSION:-v0.83.0}"
 
@@ -20,7 +22,7 @@ say() { echo "[ci-toolchain] $*"; }
 dpkg --add-architecture i386
 apt-get update
 apt-get install -y --no-install-recommends ca-certificates curl xz-utils zip unzip jq \
-  python3 python3-pyftpdlib perl libasound2 libgl1 libglib2.0-0 libxkbcommon0 \
+  python3 python3-pyftpdlib python3-venv g++ perl libasound2 libgl1 libglib2.0-0 libxkbcommon0 \
   wine wine32 >/dev/null
 
 say "Open Watcom $OW_RELEASE"
@@ -34,3 +36,7 @@ curl -fsSL "https://github.com/dosbox-staging/dosbox-staging/releases/download/$
   tar -xJ -C /opt/dosbox-staging --strip-components=1
 /opt/dosbox-staging/dosbox --version | head -1
 wine --version
+
+say "clang-format $CLANG_FORMAT_VERSION"
+python3 -m venv /opt/clang-format
+/opt/clang-format/bin/pip install --quiet "clang-format==$CLANG_FORMAT_VERSION"

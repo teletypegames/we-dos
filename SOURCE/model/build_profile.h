@@ -1,0 +1,23 @@
+/*
+   What differs between the DOS and the Win32 build of DOSINST: the PLATFORM= values it
+   installs, its own folder in the store (which it installs into its own folder) and the
+   other build's folder (which it does not list).
+*/
+
+#ifndef DOSINST_MODEL_BUILD_PROFILE_H
+#define DOSINST_MODEL_BUILD_PROFILE_H
+
+struct BuildProfile {
+  const char *platform; /* "DOS" or "WIN32" */
+  const char *selfFolder;
+  const char *otherFolder;
+  const char *version;
+  bool runsDosPrograms; /* besides its own platform's */
+
+  /* Whether a program with this PLATFORM= value runs here (empty: everywhere). */
+  bool accepts( const char *programPlatform ) const;
+  bool isSelf( const char *dir ) const;
+  bool isOther( const char *dir ) const;
+};
+
+#endif

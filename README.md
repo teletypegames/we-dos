@@ -108,16 +108,40 @@ The build needs [Open Watcom v2](https://github.com/open-watcom/open-watcom-v2) 
 SOURCE/build.sh
 ```
 
-It builds both executables from the same `SOURCE/DOSINST.CPP`, which uses only what `SOURCE/PLATFORM.H` declares:
+It builds both executables from the same layers; only the platform under them differs:
 
 | | DOS: `DOSINST.EXE` | Win32: `DOSINSTW.EXE` |
 |---|---|---|
 | Code | 16-bit, 8086, large model | 32-bit, 386, Windows 95 and later |
-| Platform | `SOURCE/PLATDOS.CPP` | `SOURCE/PLATW32.CPP` |
-| Network | mTCP (`SOURCE/MTCP`) over a packet driver | Winsock 1.1 |
-| Screen, keys | video memory, BIOS | a console screen buffer of its own |
+| Entry | `SOURCE/main_dos.cpp` | `SOURCE/main_win32.cpp` |
+| Network | mTCP (`SOURCE/MTCP`) over a packet driver: `platform/dos/mtcp_network` | Winsock 1.1: `platform/win32/winsock_network` |
+| Screen, keys | video memory, BIOS (`lib/platform/dos`) | a console screen buffer of its own (`lib/platform/win32`) |
+
+## Structure
+
+The code is in layers; each one uses only the ones below it, and only through their interfaces (`SOURCE/lib/tools/check_layers.py` checks the includes):
+
+| Folder | Layer |
+|---|---|
+| `SOURCE/model` | The data and its rules, no I/O: `Program`, `ProgramList`, `Manifest` (FILES.LST), `InstallList` (INSTALL.LST), `Config`, `BuildProfile` (what differs between the DOS and the Win32 build). |
+| `SOURCE/repository` | Interfaces of the storage: the store on the server (`RemoteProgramRepository`), the installed programs, the staging area of an install, the configuration. Their implementations: `repository/ftp` (the store over FTP) and `repository/fs` (the disk). |
+| `SOURCE/service` | What DOSINST does: `CatalogService` (the program list), `InstallService` (download, check, replace, delete the stale files, update itself), `RemoveService`. |
+| `SOURCE/controller` | The menu (`MenuController`) and the command line (`CliController`): keys and commands become service calls. |
+| `SOURCE/view` | The menu screen and the command line output. |
+| `SOURCE/platform` | DOSINST's own ports (`SelfUpdater`, `exeDir`) and their DOS / Win32 implementations, the network adapters. |
+| `SOURCE/app` | `runDosinst`: puts the layers together for a machine. |
+| `SOURCE/lib` | doslib, shared with [GMENU](https://git.teletypegames.org/dos/gmenu): strings, INI, CRC-32, the FTP client, the screen and the keyboard, the file system, the test helpers. |
+
+The rules of the code (C++98 for Open Watcom, interfaces, names, format) are in `SOURCE/lib/README.md`.
 
 ## Tests
+
+`SOURCE/test/unit/run.sh` runs the unit tests on the host with its C++ compiler: every layer above the platform, on a fake store and an in-memory disk (the catalog, an install with a bad checksum, an update that deletes the stale files, a self update with a locked executable, the menu with scripted keys). It needs no DOSBox and checks the layers first.
+
+```sh
+SOURCE/test/unit/run.sh            # all
+SOURCE/test/unit/run.sh install    # the tests with "install" in their name
+```
 
 `SOURCE/test/run.sh` serves `SOURCE/test/repo` with `server/ftpserver.py` on the host (needs `pip install pyftpdlib`) and runs DOSINST.EXE in a headless DOSBox Staging: it lists, installs, updates and removes programs from the command line and from the menu, checks the copied files byte by byte, breaks a download on purpose and updates DOSINST itself. The menu is tested with a test build (`build.sh test`) that takes its keys from `TESTKEYS` and saves the screen when they run out. `SOURCE/test/runw32.sh` does the same with DOSINSTW.EXE under Wine, from the command line.
 
@@ -130,7 +154,7 @@ To try it against a local server, start `FTP_ROOT=SOURCE/test/repo python3 serve
 
 ## Releases
 
-Woodpecker (`.woodpecker.yaml`) builds and tests every push: `scripts/ci-toolchain.sh` installs the pinned Open Watcom and DOSBox Staging, and Wine, into a Debian image, `scripts/ci-build.sh` builds both executables, `scripts/ci-test.sh` runs `SOURCE/test/run.sh` and `SOURCE/test/runw32.sh`. A `vX.Y.Z` tag, which has to match `VERSION_STR` in `SOURCE/DOSINST.CPP`, also publishes a Gitea release with `RELEASE_NOTES.md` as its text and four files: `DOSINST-vX.Y.Z.zip` and `DOSINSTW-vX.Y.Z.zip` (the folders to install on DOS and on Windows) and `DOSINST.EXE` and `DOSINSTW.EXE` (to update an installed one by hand). The same tag puts both builds into the store (the `DOSINST` and `DOSINSTW` folders) (`scripts/ci-store.sh`, the `store` step, which needs the repository trusted for volumes), so installed copies update themselves. The upload (`scripts/ci-upload.sh`) uses the `gitea_token` repository secret, or Woodpecker's forge credential when there is one.
+Woodpecker (`.woodpecker.yaml`) builds and tests every push: `scripts/ci-toolchain.sh` installs the pinned Open Watcom, DOSBox Staging and clang-format, and Wine, into a Debian image, `scripts/ci-check.sh` checks the code style and the layers and runs the unit tests, `scripts/ci-build.sh` builds both executables, `scripts/ci-test.sh` runs `SOURCE/test/run.sh` and `SOURCE/test/runw32.sh`. A `vX.Y.Z` tag, which has to match `Version` in `SOURCE/app/version.h`, also publishes a Gitea release with `RELEASE_NOTES.md` as its text and four files: `DOSINST-vX.Y.Z.zip` and `DOSINSTW-vX.Y.Z.zip` (the folders to install on DOS and on Windows) and `DOSINST.EXE` and `DOSINSTW.EXE` (to update an installed one by hand). The same tag puts both builds into the store (the `DOSINST` and `DOSINSTW` folders) (`scripts/ci-store.sh`, the `store` step, which needs the repository trusted for volumes), so installed copies update themselves. The upload (`scripts/ci-upload.sh`) uses the `gitea_token` repository secret, or Woodpecker's forge credential when there is one.
 
 ```sh
 git tag v0.1.0

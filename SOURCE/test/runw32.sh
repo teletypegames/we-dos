@@ -96,7 +96,7 @@ printf 'Only in 9.9.9\r\n' > "$WORK/repo/DOSINSTW/NOTE.TXT"
 printf 'SERVER=example.invalid\r\n' > "$WORK/repo/DOSINSTW/DOSINST.CFG"
 sh ../../server/mkfiles.sh "$WORK/repo/DOSINSTW"
 cp "$WORK/bin/DOSINST.CFG" "$WORK/cfg.before"
-VERSION=$(sed -n 's/^#define VERSION_STR *"\(.*\)".*/\1/p' ../DOSINST.CPP)
+VERSION=$(sed -n 's/^static const char Version\[\] = "\(.*\)";/\1/p' ../app/version.h)
 run_w32 "LIST" "INSTALL DOSINSTW" "LIST" "REMOVE DOSINSTW"
 cat "$WORK/out.txt"
 check "^DOSINSTW +DOSINSTW +9\.9\.9 +$VERSION +UPDATE" "LIST offers the update of DOSINSTW itself"

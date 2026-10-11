@@ -129,7 +129,7 @@ printf 'Only in 9.9.9\r\n' > "$WORK/repo/DOSINST/NOTE.TXT"
 printf 'SERVER=example.invalid\r\n' > "$WORK/repo/DOSINST/DOSINST.CFG"
 sh ../../server/mkfiles.sh "$WORK/repo/DOSINST"
 cp "$WORK/c/DOSINST/DOSINST.CFG" "$WORK/dosinst.cfg.before"
-VERSION=$(sed -n 's/^#define VERSION_STR *"\(.*\)".*/\1/p' ../DOSINST.CPP)
+VERSION=$(sed -n 's/^static const char Version\[\] = "\(.*\)";/\1/p' ../app/version.h)
 run_dos "LIST" "INSTALL DOSINST" "LIST" "REMOVE DOSINST"
 cat "$WORK/out.txt"
 check "^DOSINST +DOSINST +9\.9\.9 +$VERSION +UPDATE" "LIST offers the update of DOSINST itself"
