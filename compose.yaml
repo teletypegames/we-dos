@@ -1,0 +1,24 @@
+# The FTP server DOSINST installs from: anonymous, read-only, passive mode only.
+# The programs are in ./programs (one folder per program, each with an INFO.INI).
+# FTP_MASQUERADE is the public IP announced in PASV replies (DOSINST itself ignores it,
+# other FTP clients need it); set it in .env.
+services:
+  ftp:
+    build: server
+    image: dosinst-ftp:latest
+    restart: unless-stopped
+    ports:
+      - "21:2121"
+      - "30000-30009:30000-30009"
+    environment:
+      FTP_PASSIVE: 30000-30009
+      FTP_MASQUERADE: ${FTP_MASQUERADE:-}
+    volumes:
+      - ./programs:/programs:ro
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64

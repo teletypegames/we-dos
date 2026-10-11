@@ -1,0 +1,5 @@
+programs/*
+!programs/README.md
+.env
+SOURCE/build/
+.DS_Store
