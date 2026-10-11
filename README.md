@@ -113,6 +113,15 @@ PYTHON=/path/to/python-with-pyftpdlib SOURCE/test/run.sh
 
 To try it against a local server, start `FTP_ROOT=SOURCE/test/repo python3 server/ftpserver.py` and set `SERVER=10.0.2.2` and `PORT=2121` in `DOSINST.CFG`.
 
+## Releases
+
+Woodpecker (`.woodpecker.yaml`) builds and tests every push: `scripts/ci-toolchain.sh` installs the pinned Open Watcom and DOSBox Staging into a Debian image, `scripts/ci-build.sh` builds, `scripts/ci-test.sh` runs `SOURCE/test/run.sh`. A `vX.Y.Z` tag, which has to match `VERSION_STR` in `SOURCE/DOSINST.CPP`, also publishes a Gitea release with `RELEASE_NOTES.md` as its text and two files: `DOSINST-vX.Y.Z.zip` (the `DOSINST` folder to install) and `DOSINST.EXE` (to update an installed DOSINST). The upload (`scripts/ci-upload.sh`) uses the `gitea_token` repository secret, or Woodpecker's forge credential when there is one.
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
 ## License
 
 DOSINST uses the [mTCP](http://www.brutman.com/mTCP/) TCP/IP library by Michael B. Brutman, which is GPLv3, so DOSINST is GPLv3 too (see `LICENSE`).

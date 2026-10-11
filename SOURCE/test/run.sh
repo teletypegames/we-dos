@@ -4,7 +4,7 @@
 #
 #   PYTHON   python with pyftpdlib (default: python3)
 #   DOSBOX   DOSBox Staging binary (default: the macOS app)
-#   MTCP     folder with NE2000.COM and DHCP.EXE (default: ../../../MTCP)
+#   MTCP     folder with NE2000.COM and DHCP.EXE (default: net)
 set -e
 cd "$(dirname "$0")"
 HERE=$(pwd)
@@ -12,7 +12,7 @@ HERE=$(pwd)
 PYTHON=${PYTHON:-python3}
 ../build.sh test > /dev/null
 DOSBOX=${DOSBOX:-"/Applications/DOSBox Staging.app/Contents/MacOS/dosbox"}
-MTCP=${MTCP:-$HERE/../../../MTCP}
+MTCP=${MTCP:-$HERE/net}
 PORT=${PORT:-2121}
 
 WORK=$(mktemp -d)

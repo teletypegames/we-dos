@@ -1,0 +1,38 @@
+# Builds DOSINST.EXE with Open Watcom and runs the end-to-end tests: SOURCE/test/run.sh
+# serves SOURCE/test/repo over FTP and runs DOSINST in a headless DOSBox Staging (NE2000 +
+# mTCP), listing, installing, updating and removing programs from the command line and the
+# menu. scripts/ci-toolchain.sh installs the pinned Open Watcom and DOSBox Staging.
+#
+# A tag (vX.Y.Z, the same as VERSION_STR in SOURCE/DOSINST.CPP) also publishes a Gitea
+# release: DOSINST-<tag>.zip with the DOSINST folder to install, and DOSINST.EXE alone,
+# for updating an installed DOSINST.
+when:
+  - event: [push, manual]
+    branch: master
+  - event: pull_request
+  - event: tag
+
+steps:
+  - name: test
+    image: debian:bookworm-slim
+    commands:
+      - scripts/ci-toolchain.sh
+      - scripts/ci-build.sh
+      - scripts/ci-test.sh
+
+  # Only on a tag, and only after the tests passed: the release gets the program the
+  # test step built and tested.
+  - name: release
+    image: alpine
+    environment:
+      # A build started by the tag webhook may not get Woodpecker's forge credential, so
+      # the token is a repository secret; the script falls back to the forge credential
+      # when it is there.
+      GITEA_TOKEN:
+        from_secret: gitea_token
+    commands:
+      - apk add --no-cache curl jq zip
+      - scripts/ci-package.sh
+      - scripts/ci-upload.sh
+    when:
+      - event: tag
