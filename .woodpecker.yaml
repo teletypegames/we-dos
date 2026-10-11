@@ -1,15 +1,16 @@
-# Builds DOSINST.EXE with Open Watcom and runs the end-to-end tests: SOURCE/test/run.sh
-# serves SOURCE/test/repo over FTP and runs DOSINST in a headless DOSBox Staging (NE2000 +
-# mTCP), listing, installing, updating and removing programs from the command line and the
-# menu. scripts/ci-toolchain.sh installs the pinned Open Watcom and DOSBox Staging.
+# Builds DOSINST.EXE (DOS) and DOSINSTW.EXE (Win32) with Open Watcom and runs the
+# end-to-end tests: SOURCE/test/run.sh serves SOURCE/test/repo over FTP and runs DOSINST in
+# a headless DOSBox Staging (NE2000 + mTCP), SOURCE/test/runw32.sh runs DOSINSTW under
+# Wine; both list, install, update and remove programs and update themselves.
+# scripts/ci-toolchain.sh installs the pinned Open Watcom and DOSBox Staging, and Wine.
 #
 # A tag (vX.Y.Z, the same as VERSION_STR in SOURCE/DOSINST.CPP) also publishes a Gitea
-# release: DOSINST-<tag>.zip with the DOSINST folder to install, and DOSINST.EXE alone,
-# for updating an installed DOSINST.
+# release: DOSINST-<tag>.zip and DOSINSTW-<tag>.zip with the folders to install, and the
+# two executables alone.
 #
-# A tag also puts DOSINST into its own program store (ftp://ftp.teletypegames.org), so an
-# installed DOSINST offers its update: the store step writes the DOSINST folder with an
-# INFO.INI and a FILES.LST into the server's /srv/stacks/dosinst/programs. The volume needs
+# A tag also puts both builds into their own program store (ftp://ftp.teletypegames.org),
+# so an installed DOSINST offers its update: the store step writes the DOSINST and DOSINSTW
+# folders with an INFO.INI and a FILES.LST into the server's /srv/stacks/dosinst/programs. The volume needs
 # the repository to be trusted for volumes in Woodpecker (Repo settings -> Trusted).
 when:
   - event: [push, manual]

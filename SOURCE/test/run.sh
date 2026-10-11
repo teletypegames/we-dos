@@ -21,6 +21,10 @@ trap 'kill $SERVER 2>/dev/null; rm -rf "$WORK"' EXIT
 cp -R repo "$WORK/repo"
 # HELLO is checked against a FILES.LST, BIGFILE only by the size the server reports.
 sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
+# A Win32 program and the Win32 build of DOSINST: the DOS build lists neither.
+mkdir -p "$WORK/repo/WINONLY" "$WORK/repo/DOSINSTW"
+printf '[program]\r\nname=Windows Only\r\nversion=1.0\r\nplatform=WIN32\r\n' > "$WORK/repo/WINONLY/INFO.INI"
+printf '[program]\r\nname=DOSINSTW\r\nversion=9.9.9\r\nplatform=WIN32\r\n' > "$WORK/repo/DOSINSTW/INFO.INI"
 mkdir -p "$WORK/c/DOSINST" "$WORK/c/MTCP"
 cp ../../DOSINST.EXE "$WORK/c/DOSINST/"
 cp ../build/DOSINST.EXE "$WORK/c/DOSINST/DOSINSTT.EXE"
@@ -62,6 +66,9 @@ FAILED=0
 check() {
   if grep -q -E "$1" "$WORK/out.txt"; then echo "ok    $2"; else echo "FAIL  $2"; FAILED=1; fi
 }
+check_not() {
+  if grep -q -E "$1" "$WORK/out.txt"; then echo "FAIL  $2"; FAILED=1; else echo "ok    $2"; fi
+}
 check_file() {
   if cmp -s "$1" "$2"; then echo "ok    $3"; else echo "FAIL  $3"; FAILED=1; fi
 }
@@ -70,6 +77,7 @@ echo "--- install"
 run_dos "LIST" "INSTALL HELLO" "INSTALL bigfile" "LIST"
 cat "$WORK/out.txt"
 check '^HELLO +Hello World +1\.0 +- +new' "LIST shows HELLO as new"
+check_not '^(WINONLY|DOSINSTW) ' "LIST hides the Win32 programs"
 check 'Installed Hello World 1\.0 to C:\\APPS\\HELLO' "INSTALL HELLO"
 check 'Installed Big File Test 2\.1\.0' "INSTALL bigfile (lower case)"
 check '^HELLO +Hello World +1\.0 +1\.0 +installed' "LIST shows HELLO as installed"
@@ -114,6 +122,8 @@ sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
 echo "--- self update"
 mkdir -p "$WORK/repo/DOSINST"
 cp ../../DOSINST.EXE "$WORK/repo/DOSINST/"
+# A marker at the end, so the replaced executable can be told from the old one.
+printf 'SELFTEST' >> "$WORK/repo/DOSINST/DOSINST.EXE"
 printf '[program]\r\nname=DOSINST\r\ndescription=Self update test\r\nversion=9.9.9\r\n' > "$WORK/repo/DOSINST/INFO.INI"
 printf 'Only in 9.9.9\r\n' > "$WORK/repo/DOSINST/NOTE.TXT"
 printf 'SERVER=example.invalid\r\n' > "$WORK/repo/DOSINST/DOSINST.CFG"
@@ -128,6 +138,7 @@ check '^DOSINST +DOSINST +9\.9\.9 +9\.9\.9 +installed' "LIST shows DOSINST up to
 check 'Error: DOSINST does not remove itself' "DOSINST cannot remove itself"
 check_file "$WORK/c/DOSINST/NOTE.TXT" "$WORK/repo/DOSINST/NOTE.TXT" "the new files of DOSINST arrived"
 check_file "$WORK/c/DOSINST/DOSINST.CFG" "$WORK/dosinst.cfg.before" "DOSINST.CFG is kept"
+check_file "$WORK/c/DOSINST/DOSINST.EXE" "$WORK/repo/DOSINST/DOSINST.EXE" "the running DOSINST.EXE was replaced"
 if [ ! -e "$WORK/c/APPS/DOSINST" ]; then echo "ok    nothing went to C:\\APPS\\DOSINST"; else echo "FAIL  nothing went to C:\\APPS\\DOSINST"; FAILED=1; fi
 rm -rf "$WORK/repo/DOSINST"
 

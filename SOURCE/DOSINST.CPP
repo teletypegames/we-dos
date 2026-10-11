@@ -12,32 +12,23 @@
    moves the files into place, INFO.INI last. INSTALL.LST lists the installed files, so an
    update deletes the files the new version no longer has and keeps everything else.
 
-   Uses the mTCP TCP/IP library (GPLv3), see MTCP\COPYING.TXT.
+   This file is the same for DOS and Win32; PLATFORM.H is what differs (PLATDOS.CPP:
+   mTCP, GPLv3, see MTCP\COPYING.TXT; PLATW32.CPP: Winsock and the console).
 */
 
 #include <dos.h>
 #include <direct.h>
 #include <io.h>
-#include <i86.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
-#include "types.h"
-#include "trace.h"
-#include "utils.h"
-#include "packet.h"
-#include "arp.h"
-#include "udp.h"
-#include "dns.h"
-#include "tcp.h"
-#include "tcpsockm.h"
-#include "timer.h"
+#include "PLATFORM.H"
 
 
-#define VERSION_STR    "0.2.0"
+#define VERSION_STR    "0.3.0"
 
 #define MAX_PROGS      (200)
 #define LIST_BUF_SIZE  (8192)
@@ -49,7 +40,6 @@
 #define MAX_DEPTH      (8)
 #define MANIFEST_SIZE  (16384u)
 
-#define SELF_DIR       "DOSINST"
 #define TEMP_DIR       "_DINEW"
 #define SERVER_LIST    "FILES.LST"
 #define LOCAL_LIST     "INSTALL.LST"
@@ -59,6 +49,7 @@ struct Program {
   char name[41];
   char desc[241];
   char version[17];
+  char platform[9];
   char local[17];
   uint8_t onServer;
 };
@@ -79,24 +70,18 @@ static char SelfDir[128]    = "";
 static Program *Progs;
 static int ProgCount;
 
-static IpAddr_t ServerIp;
-static TcpSocket *Ctrl = NULL;
-static TcpSocket *Data = NULL;
-static uint16_t NextPort;
+static unsigned char ServerIp[4];
+static int Ctrl = -1;
+static int Data = -1;
 
-static uint8_t CtrlRecv[512];
-static int16_t CtrlRecvLen, CtrlRecvPos;
+static char CtrlRecv[512];
+static int CtrlRecvLen, CtrlRecvPos;
 static char Reply[256];
-static uint8_t XferBuf[2048];
+static char XferBuf[2048];
 
-static uint8_t StackUp = 0;
+static uint8_t NetUp = 0;
 static uint8_t Interactive = 0;
 static char LastError[80] = "";
-
-volatile uint8_t CtrlBreakDetected = 0;
-
-void __interrupt __far ctrlBreakHandler( ) { CtrlBreakDetected = 1; }
-void __interrupt __far ctrlCHandler( ) { }
 
 
 static void setError( const char *fmt, ... ) {
@@ -191,6 +176,7 @@ static void parseIni( char *text, Program *p, uint8_t remote ) {
         if ( stricmp( key, "NAME" ) == 0 ) copyStr( p->name, val, sizeof( p->name ) );
         else if ( stricmp( key, "DESCRIPTION" ) == 0 ) copyStr( p->desc, val, sizeof( p->desc ) );
         else if ( stricmp( key, "VERSION" ) == 0 ) copyStr( p->version, val, sizeof( p->version ) );
+        else if ( stricmp( key, "PLATFORM" ) == 0 ) copyStr( p->platform, val, sizeof( p->platform ) );
       }
       else {
         if ( stricmp( key, "VERSION" ) == 0 ) copyStr( p->local, val, sizeof( p->local ) );
@@ -212,7 +198,7 @@ static int readFile( const char *path, char *buf, int size ) {
 }
 
 static int isSelf( const char *dir ) {
-  return stricmp( dir, SELF_DIR ) == 0;
+  return stricmp( dir, PlatSelfFolder ) == 0;
 }
 
 /* Where a program is installed: DEST\<folder>, or the folder of DOSINST.EXE for DOSINST. */
@@ -248,25 +234,10 @@ static Status statusOf( Program *p ) {
   return ST_UPDATE;
 }
 
-static void exeDir( char *out, const char *argv0 ) {
-  strcpy( out, argv0 );
-  char *slash = strrchr( out, '\\' );
-  if ( slash ) slash[1] = 0;
-  else out[0] = 0;
-}
-
-static void setSelfDir( const char *argv0 ) {
-  if ( strchr( argv0, '\\' ) ) exeDir( SelfDir, argv0 );
-  else getcwd( SelfDir, sizeof( SelfDir ) );
-  int len = strlen( SelfDir );
-  if ( len > 3 && SelfDir[len - 1] == '\\' ) SelfDir[len - 1] = 0;
-}
-
-static int loadConfig( const char *argv0 ) {
+static int loadConfig( void ) {
   static char buf[INI_BUF_SIZE];
-  char path[128];
-  exeDir( path, argv0 );
-  strcat( path, "DOSINST.CFG" );
+  char path[160];
+  joinLocal( path, SelfDir, "DOSINST.CFG" );
   if ( readFile( path, buf, sizeof( buf ) ) < 0 ) {
     printf( "Cannot read %s\n", path );
     return -1;
@@ -314,7 +285,10 @@ static int makeDirs( const char *path ) {
   }
   mkdir( tmp );
   struct find_t ft;
-  if ( _dos_findfirst( tmp, _A_SUBDIR | _A_HIDDEN | _A_SYSTEM, &ft ) != 0 || !( ft.attrib & _A_SUBDIR ) ) {
+  unsigned missing = _dos_findfirst( tmp, _A_SUBDIR | _A_HIDDEN | _A_SYSTEM, &ft );
+  int isDir = !missing && ( ft.attrib & _A_SUBDIR );
+  if ( !missing ) _dos_findclose( &ft );
+  if ( !isDir ) {
     setError( "Cannot create %s", path );
     return -1;
   }
@@ -327,6 +301,7 @@ static int removeTree( const char *path ) {
   int rc = 0;
   joinLocal( pattern, path, "*.*" );
   unsigned more = _dos_findfirst( pattern, _A_SUBDIR | _A_HIDDEN | _A_SYSTEM | _A_RDONLY, &ft );
+  int opened = ( more == 0 );
   while ( more == 0 ) {
     if ( strcmp( ft.name, "." ) != 0 && strcmp( ft.name, ".." ) != 0 ) {
       joinLocal( child, path, ft.name );
@@ -343,6 +318,7 @@ static int removeTree( const char *path ) {
     }
     more = _dos_findnext( &ft );
   }
+  if ( opened ) _dos_findclose( &ft );
   if ( rmdir( path ) ) {
     setError( "Cannot remove %s", path );
     rc = -1;
@@ -353,54 +329,36 @@ static int removeTree( const char *path ) {
 
 /* ---------------------------------------------------------------- network */
 
-static int startStack( void ) {
-  if ( StackUp ) return 0;
-  if ( Utils::parseEnv( ) != 0 ) {
-    setError( "mTCP is not set up (MTCPCFG)" );
+static int startNet( void ) {
+  if ( NetUp ) return 0;
+  const char *err = netStart( );
+  if ( err ) {
+    setError( "%s", err );
     return -1;
   }
-  if ( Utils::initStack( 2, TCP_SOCKET_RING_SIZE, ctrlBreakHandler, ctrlCHandler ) ) {
-    setError( "Cannot start TCP/IP (packet driver loaded?)" );
-    return -1;
-  }
-  StackUp = 1;
-  srand( (unsigned)time( NULL ) ^ *(uint16_t __far *)MK_FP( 0x40, 0x6C ) );
-  NextPort = 2048 + ( rand( ) % 20000 );
-
+  NetUp = 1;
   progress( "Resolving %s", CfgServer );
-  if ( Dns::resolve( CfgServer, ServerIp, 1 ) < 0 ) {
-    setError( "Cannot resolve %s", CfgServer );
-    return -1;
-  }
-  while ( !CtrlBreakDetected && Dns::isQueryPending( ) ) {
-    Utils::processPackets( );
-    Dns::drivePendingQuery( );
-  }
-  if ( Dns::resolve( CfgServer, ServerIp, 0 ) != 0 ) {
+  if ( netResolve( CfgServer, ServerIp ) ) {
+    NetUp = 0;
+    netStop( );
     setError( "Cannot resolve %s", CfgServer );
     return -1;
   }
   return 0;
 }
 
-static void stopStack( void ) {
-  if ( StackUp ) Utils::endStack( );
-  StackUp = 0;
+static void stopNet( void ) {
+  if ( NetUp ) netStop( );
+  NetUp = 0;
 }
 
-static uint16_t nextPort( void ) {
-  uint16_t p = NextPort;
-  NextPort = ( NextPort >= 30000 ) ? 2048 : NextPort + 1;
-  return p;
-}
-
-static uint32_t elapsedMs( clockTicks_t start ) {
-  return Timer_diff( start, TIMER_GET_CURRENT( ) ) * TIMER_TICK_LEN;
+static unsigned long elapsedMs( unsigned long start ) {
+  return nowMs( ) - start;
 }
 
 static int ctrlReadLine( char *out, int size ) {
   int len = 0;
-  clockTicks_t start = TIMER_GET_CURRENT( );
+  unsigned long start = nowMs( );
   while ( 1 ) {
     if ( CtrlRecvPos < CtrlRecvLen ) {
       char c = CtrlRecv[CtrlRecvPos++];
@@ -412,24 +370,23 @@ static int ctrlReadLine( char *out, int size ) {
       if ( len < size - 1 ) out[len++] = c;
       continue;
     }
-    if ( CtrlBreakDetected ) {
+    if ( Interrupted ) {
       setError( "Interrupted" );
       return -1;
     }
-    Utils::processPackets( );
-    int16_t n = Ctrl->recv( CtrlRecv, sizeof( CtrlRecv ) );
-    if ( n < 0 ) {
+    int n = netRecv( Ctrl, CtrlRecv, sizeof( CtrlRecv ) );
+    if ( n == -1 ) {
       setError( "Connection error" );
+      return -1;
+    }
+    if ( n == -2 ) {
+      setError( "Server closed the connection" );
       return -1;
     }
     if ( n > 0 ) {
       CtrlRecvLen = n;
       CtrlRecvPos = 0;
       continue;
-    }
-    if ( Ctrl->isRemoteClosed( ) ) {
-      setError( "Server closed the connection" );
-      return -1;
     }
     if ( elapsedMs( start ) > REPLY_TIMEOUT ) {
       setError( "Server does not answer" );
@@ -460,19 +417,21 @@ static int ftpSend( const char *fmt, ... ) {
   va_end( ap );
   strcat( buf, "\r\n" );
 
-  uint16_t len = strlen( buf ), sent = 0;
-  clockTicks_t start = TIMER_GET_CURRENT( );
+  unsigned len = strlen( buf ), sent = 0;
+  unsigned long start = nowMs( );
   while ( sent < len ) {
-    int16_t n = Ctrl->send( (uint8_t *)buf + sent, len - sent );
+    int n = netSend( Ctrl, buf + sent, len - sent );
     if ( n < 0 ) {
       setError( "Connection error" );
       return -1;
     }
     sent += n;
-    Utils::processPackets( );
-    if ( sent < len && elapsedMs( start ) > REPLY_TIMEOUT ) {
-      setError( "Cannot send to server" );
-      return -1;
+    if ( sent < len ) {
+      if ( elapsedMs( start ) > REPLY_TIMEOUT ) {
+        setError( "Cannot send to server" );
+        return -1;
+      }
+      netIdle( );
     }
   }
   return 0;
@@ -488,45 +447,35 @@ static int ftpCmd( const char *fmt, ... ) {
   return ftpReply( );
 }
 
-static void freeSocket( TcpSocket **s ) {
-  if ( *s ) {
-    (*s)->close( );
-    TcpSocketMgr::freeSocket( *s );
-    *s = NULL;
-  }
+static void closeHandle( int *h ) {
+  if ( *h >= 0 ) netClose( *h );
+  *h = -1;
 }
 
 static void ftpClose( void ) {
-  if ( Ctrl && !Ctrl->isRemoteClosed( ) ) {
+  if ( Ctrl >= 0 ) {
     if ( ftpSend( "QUIT" ) == 0 ) ftpReply( );
   }
-  freeSocket( &Data );
-  freeSocket( &Ctrl );
+  closeHandle( &Data );
+  closeHandle( &Ctrl );
 }
 
-/* A fresh socket and local port for every try: a port from an earlier run may still be in use. */
-static TcpSocket *connectTo( uint16_t port, uint16_t recvSize ) {
-  for ( int tries = 0; tries < 3; tries++ ) {
-    TcpSocket *s = TcpSocketMgr::getSocket( );
-    if ( s == NULL || s->setRecvBuffer( recvSize ) ) {
-      if ( s ) TcpSocketMgr::freeSocket( s );
-      setError( "Not enough memory" );
-      return NULL;
-    }
-    if ( s->connect( nextPort( ), ServerIp, port, 10000 ) == 0 ) return s;
-    TcpSocketMgr::freeSocket( s );
-    if ( CtrlBreakDetected ) break;
+/* Three tries: on DOS a local port from an earlier run may still be in use. */
+static int connectTo( unsigned port, unsigned recvSize ) {
+  for ( int tries = 0; tries < 3 && !Interrupted; tries++ ) {
+    int h = netConnect( ServerIp, port, recvSize );
+    if ( h >= 0 ) return h;
   }
-  return NULL;
+  return -1;
 }
 
 static int ftpOpen( void ) {
-  if ( startStack( ) ) return -1;
+  if ( startNet( ) ) return -1;
   progress( "Connecting to %s", CfgServer );
   CtrlRecvLen = CtrlRecvPos = 0;
   Ctrl = connectTo( CfgPort, CTRL_RECV_SIZE );
-  if ( Ctrl == NULL ) {
-    if ( LastError[0] == 0 ) setError( "Cannot connect to %s:%u", CfgServer, CfgPort );
+  if ( Ctrl < 0 ) {
+    setError( "Cannot connect to %s:%u", CfgServer, CfgPort );
     return -1;
   }
   if ( ftpReply( ) != 220 ) goto fail;
@@ -550,6 +499,8 @@ fail:
   return -1;
 }
 
+/* The data port is taken from the PASV reply, the address is the server's own: the
+   reply's address is often an internal one behind NAT. */
 static int ftpOpenData( void ) {
   int code = ftpCmd( "PASV" );
   if ( code != 227 ) {
@@ -568,8 +519,8 @@ static int ftpOpenData( void ) {
     return -1;
   }
   Data = connectTo( ( hi << 8 ) | lo, DATA_RECV_SIZE );
-  if ( Data == NULL ) {
-    if ( LastError[0] == 0 ) setError( "Data connection failed" );
+  if ( Data < 0 ) {
+    setError( "Data connection failed" );
     return -1;
   }
   return 0;
@@ -585,10 +536,10 @@ struct Sink {
   const char *label;
 };
 
-static int sinkWrite( Sink *s, uint8_t *buf, uint16_t len ) {
+static int sinkWrite( Sink *s, char *buf, unsigned len ) {
   s->total += len;
   if ( s->file ) {
-    s->crc = crcUpdate( s->crc, buf, len );
+    s->crc = crcUpdate( s->crc, (uint8_t *)buf, len );
     if ( fwrite( buf, 1, len, s->file ) != len ) {
       setError( "Disk full?" );
       return -1;
@@ -609,46 +560,45 @@ static int ftpTransfer( Sink *sink, const char *fmt, const char *arg ) {
   if ( ftpOpenData( ) ) return -1;
   int code = ftpCmd( fmt, arg );
   if ( code != 150 && code != 125 ) {
-    freeSocket( &Data );
+    closeHandle( &Data );
     return code < 0 ? -1 : code;
   }
 
-  clockTicks_t last = TIMER_GET_CURRENT( );
-  clockTicks_t shown = last;
+  unsigned long last = nowMs( );
+  unsigned long shown = last;
   int rc = 0;
   while ( 1 ) {
-    if ( CtrlBreakDetected ) {
+    if ( Interrupted ) {
       setError( "Interrupted" );
       rc = -1;
       break;
     }
-    Utils::processPackets( );
-    int16_t n = Data->recv( XferBuf, sizeof( XferBuf ) );
-    if ( n < 0 ) {
+    int n = netRecv( Data, XferBuf, sizeof( XferBuf ) );
+    if ( n == -1 ) {
       setError( "Data connection error" );
       rc = -1;
       break;
     }
+    if ( n == -2 ) break;
     if ( n > 0 ) {
       if ( sinkWrite( sink, XferBuf, n ) ) {
         rc = -1;
         break;
       }
-      last = TIMER_GET_CURRENT( );
-      if ( sink->label && Timer_diff( shown, last ) > 9 ) {
+      last = nowMs( );
+      if ( sink->label && last - shown > 500 ) {
         progress( "%s  %lu bytes", sink->label, sink->total );
         shown = last;
       }
       continue;
     }
-    if ( Data->isRemoteClosed( ) ) break;
     if ( elapsedMs( last ) > DATA_TIMEOUT ) {
       setError( "Transfer timed out" );
       rc = -1;
       break;
     }
   }
-  freeSocket( &Data );
+  closeHandle( &Data );
   if ( rc ) return -1;
   code = ftpReply( );
   if ( code != 226 && code != 250 ) {
@@ -747,6 +697,7 @@ static void addLocalOnly( void ) {
   struct find_t ft;
   joinLocal( pattern, CfgDest, "*.*" );
   unsigned more = _dos_findfirst( pattern, _A_SUBDIR, &ft );
+  int opened = ( more == 0 );
   while ( more == 0 && ProgCount < MAX_PROGS ) {
     if ( ( ft.attrib & _A_SUBDIR ) && ft.name[0] != '.' ) {
       joinLocal( ini, CfgDest, ft.name );
@@ -764,6 +715,7 @@ static void addLocalOnly( void ) {
     }
     more = _dos_findnext( &ft );
   }
+  if ( opened ) _dos_findclose( &ft );
 }
 
 static int loadCatalog( void ) {
@@ -778,7 +730,7 @@ static int loadCatalog( void ) {
     if ( count < 0 ) rc = -1;
     char *name = list;
     for ( int i = 0; i < count && ProgCount < MAX_PROGS; i++, name += strlen( name ) + 1 ) {
-      if ( !isDosName( name ) || strchr( name, '.' ) ) continue;
+      if ( !isDosName( name ) || strchr( name, '.' ) || stricmp( name, PlatOtherFolder ) == 0 ) continue;
       char path[160], file[160];
       joinRemote( path, CfgRoot, name );
       joinRemote( file, path, "INFO.INI" );
@@ -794,6 +746,10 @@ static int loadCatalog( void ) {
       copyStr( p->dir, name, sizeof( p->dir ) );
       strupr( p->dir );
       parseIni( ini, p, 1 );
+      if ( !platAccepts( p->platform ) ) {
+        ProgCount--;
+        continue;
+      }
       if ( p->name[0] == 0 ) strcpy( p->name, p->dir );
       p->onServer = 1;
       readLocal( p );
@@ -818,6 +774,8 @@ static Program *findProg( const char *dir ) {
 /* ---------------------------------------------------------------- install / remove */
 
 static char *Manifest;           /* the server's FILES.LST: "crc32 size path" per line */
+static uint8_t SelfDeferred;     /* the running executable is replaced only on exit */
+
 static FILE *NewList;            /* INSTALL.LST being written in the temporary folder */
 static const char *InstallDir;   /* the program's folder name, for the progress line */
 
@@ -915,6 +873,13 @@ static int copyTree( const char *rpath, const char *lpath, const char *rel, int 
   return rc;
 }
 
+static int isSelfExe( const char *path ) {
+  char exe[160], name[16];
+  sprintf( name, "%s.EXE", PlatSelfFolder );
+  joinLocal( exe, SelfDir, name );
+  return samePath( path, exe );
+}
+
 /* Moves every file of src into dst (same drive), replacing what is there; INFO.INI of the
    top folder is left for last. */
 static int moveTree( const char *src, const char *dst, int top ) {
@@ -924,6 +889,7 @@ static int moveTree( const char *src, const char *dst, int top ) {
   if ( makeDirs( dst ) ) return -1;
   joinLocal( pattern, src, "*.*" );
   unsigned more = _dos_findfirst( pattern, _A_SUBDIR | _A_HIDDEN | _A_SYSTEM | _A_RDONLY, &ft );
+  int opened = ( more == 0 );
   while ( more == 0 && rc == 0 ) {
     if ( ft.name[0] != '.' && !( top && stricmp( ft.name, "INFO.INI" ) == 0 ) ) {
       joinLocal( from, src, ft.name );
@@ -933,13 +899,17 @@ static int moveTree( const char *src, const char *dst, int top ) {
         _dos_setfileattr( to, _A_NORMAL );
         unlink( to );
         if ( rename( from, to ) ) {
-          setError( "Cannot move %s", to );
-          rc = -1;
+          if ( isSelfExe( to ) && platDeferSelf( from, to ) == 0 ) SelfDeferred = 1;
+          else {
+            setError( "Cannot move %s", to );
+            rc = -1;
+          }
         }
       }
     }
     more = _dos_findnext( &ft );
   }
+  if ( opened ) _dos_findclose( &ft );
   return rc;
 }
 
@@ -1126,19 +1096,8 @@ static int removeProg( Program *p ) {
 #define A_ERROR  0x4F
 #define A_KEYS   0x70
 
-static uint16_t __far *Video;
-static uint8_t Mono = 0;
-
 static void putText( int x, int y, const char *s, uint8_t attr, int width ) {
-  if ( Mono ) {
-    if ( attr == A_SEL || attr == A_HEAD || attr == A_KEYS || attr == A_TITLE || attr == A_ERROR ) attr = 0x70;
-    else attr = 0x07;
-  }
-  uint16_t __far *v = Video + y * COLS + x;
-  for ( int i = 0; i < width && x + i < COLS; i++ ) {
-    char c = *s ? *s++ : ' ';
-    v[i] = ( (uint16_t)attr << 8 ) | (uint8_t)c;
-  }
+  scrPut( x, y, s, attr, width );
 }
 
 static void putf( int x, int y, uint8_t attr, int width, const char *fmt, ... ) {
@@ -1148,29 +1107,6 @@ static void putf( int x, int y, uint8_t attr, int width, const char *fmt, ... ) 
   vsprintf( buf, fmt, ap );
   va_end( ap );
   putText( x, y, buf, attr, width );
-}
-
-static void screenInit( void ) {
-  union REGS r;
-  r.h.ah = 0x0F;
-  int86( 0x10, &r, &r );
-  Mono = ( r.h.al == 7 );
-  Video = (uint16_t __far *)MK_FP( Mono ? 0xB000 : 0xB800, 0 );
-  r.h.ah = 0x01;
-  r.w.cx = 0x2000;
-  int86( 0x10, &r, &r );
-}
-
-static void screenDone( void ) {
-  union REGS r;
-  for ( int y = 0; y < ROWS; y++ ) putText( 0, y, "", A_TEXT, COLS );
-  r.h.ah = 0x01;
-  r.w.cx = Mono ? 0x0B0C : 0x0607;
-  int86( 0x10, &r, &r );
-  r.h.ah = 0x02;
-  r.h.bh = 0;
-  r.w.dx = 0;
-  int86( 0x10, &r, &r );
 }
 
 static void status( const char *msg, uint8_t attr ) {
@@ -1211,7 +1147,7 @@ static void drawDesc( Program *p ) {
 }
 
 static void drawScreen( int sel, int top ) {
-  putf( 0, 0, A_TITLE, COLS, " DOSINST %s  -  %s:%u%s  ->  %s", VERSION_STR, CfgServer, CfgPort, CfgRoot, CfgDest );
+  putf( 0, 0, A_TITLE, COLS, " %s %s  -  %s:%u%s  ->  %s", PlatSelfFolder, VERSION_STR, CfgServer, CfgPort, CfgRoot, CfgDest );
   putf( 0, 1, A_HEAD, COLS, " %-34s %-9s %-11s %-11s %s", "Program", "Folder", "Server", "Installed", "Status" );
   for ( int row = 0; row < LIST_ROWS; row++ ) {
     int i = top + row;
@@ -1248,11 +1184,7 @@ static uint16_t testKey( void ) {
     while ( *next == ' ' ) next++;
     if ( *next ) return (uint16_t)strtoul( next, &next, 16 );
   }
-  FILE *f = fopen( "SCREEN.BIN", "wb" );
-  if ( f ) {
-    for ( int i = 0; i < ROWS * COLS; i++ ) fwrite( (void __far *)( Video + i ), 2, 1, f );
-    fclose( f );
-  }
+  scrDump( "SCREEN.BIN" );
   return 0x011B;
 }
 #endif
@@ -1261,10 +1193,8 @@ static uint16_t waitKey( void ) {
 #ifdef TEST
   return testKey( );
 #else
-  while ( !biosIsKeyReady( ) ) {
-    if ( StackUp ) Utils::processPackets( );
-  }
-  return biosKeyRead( );
+  while ( !keyReady( ) ) netIdle( );
+  return keyRead( );
 #endif
 }
 
@@ -1285,7 +1215,7 @@ static void runMenu( void ) {
   char msg[COLS + 1];
 
   Interactive = 1;
-  screenInit( );
+  scrInit( );
   drawScreen( sel, top );
   progress( "Loading the program list..." );
   int rc = loadCatalog( );
@@ -1297,7 +1227,7 @@ static void runMenu( void ) {
   }
 
   while ( 1 ) {
-    CtrlBreakDetected = 0;
+    Interrupted = 0;
     uint16_t key = waitKey( );
     uint8_t ch = key & 0xFF, scan = key >> 8;
     int oldSel = sel;
@@ -1367,7 +1297,7 @@ static void runMenu( void ) {
     if ( sel >= top + LIST_ROWS ) top = sel - LIST_ROWS + 1;
     if ( sel != oldSel ) drawScreen( sel, top );
   }
-  screenDone( );
+  scrDone( );
 }
 
 
@@ -1419,21 +1349,23 @@ static int cmdRemove( const char *dir ) {
 }
 
 static void usage( void ) {
-  puts( "DOSINST " VERSION_STR " - install programs from an FTP server\n\n"
-        "  DOSINST                  menu\n"
-        "  DOSINST LIST             list the programs\n"
-        "  DOSINST INSTALL folder   install or update a program\n"
-        "  DOSINST REMOVE folder    remove an installed program\n\n"
-        "Settings are in DOSINST.CFG next to DOSINST.EXE." );
+  const char *me = PlatSelfFolder;
+  printf( "%s " VERSION_STR " - install programs from an FTP server\n\n"
+          "  %-8s                 menu\n"
+          "  %-8s LIST            list the programs\n"
+          "  %-8s INSTALL folder  install or update a program\n"
+          "  %-8s REMOVE folder   remove an installed program\n\n"
+          "Settings are in DOSINST.CFG next to %s.EXE.\n", me, me, me, me, me, me );
 }
 
 int main( int argc, char *argv[] ) {
+  if ( platStartup( argc, argv ) ) return 0;
   if ( argc > 1 && ( strcmp( argv[1], "/?" ) == 0 || stricmp( argv[1], "-h" ) == 0 ) ) {
     usage( );
     return 0;
   }
-  if ( loadConfig( argv[0] ) ) return 1;
-  setSelfDir( argv[0] );
+  platExeDir( argv[0], SelfDir, sizeof( SelfDir ) );
+  if ( loadConfig( ) ) return 1;
   crcInit( );
 
   Progs = (Program *)malloc( MAX_PROGS * sizeof( Program ) );
@@ -1451,6 +1383,7 @@ int main( int argc, char *argv[] ) {
     usage( );
     rc = 1;
   }
-  stopStack( );
+  stopNet( );
+  if ( SelfDeferred ) platFinishSelf( );
   return rc;
 }
