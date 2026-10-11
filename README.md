@@ -1,5 +1,7 @@
 # DOSINST – install programs from an FTP server
 
+Wiki: https://wiki.teletypegames.org/others/dosinst
+
 DOSINST installs, updates and removes programs on DOS machines from a read-only FTP share. Every folder in the share is one program, described by its `INFO.INI`. DOSINST lists them with the server's and the installed version, and copies the folder you pick to the local disk.
 
 ```
