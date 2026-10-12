@@ -18,6 +18,7 @@ class ProgramList;
 class RemoveService;
 struct BuildProfile;
 struct Config;
+struct Program;
 
 class MenuController {
 public:
@@ -33,6 +34,7 @@ private:
   void moveBy( unsigned char scan );
   void install();
   void remove();
+  bool confirmRemove( const Program &program );
   void redraw();
 
   CatalogService &catalog_;

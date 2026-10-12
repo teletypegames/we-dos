@@ -37,6 +37,8 @@ private:
   bool copyFolder( const char *rel, int depth );
   bool copyEntry( const char *rel, const char *name, int depth );
   bool copyFile( const char *rel );
+  bool validateDownload( const char *label, const FileSink &file, uint32_t wantCrc, uint32_t wantSize, bool haveCrc,
+                         bool haveSize );
   bool expectedSize( const char *rel, uint32_t &crc, uint32_t &size, bool &haveCrc, bool &haveSize );
   bool isSkipped( const char *name, int depth ) const;
   bool replace();

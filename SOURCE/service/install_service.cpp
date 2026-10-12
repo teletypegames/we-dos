@@ -131,6 +131,19 @@ bool InstallService::expectedSize( const char *rel, uint32_t &crc, uint32_t &siz
   return true;
 }
 
+bool InstallService::validateDownload( const char *label, const FileSink &file, uint32_t wantCrc, uint32_t wantSize,
+                                       bool haveCrc, bool haveSize ) {
+  if ( haveSize && file.size() != wantSize ) {
+    error_.set( "%s: got %lu bytes instead of %lu", label, (unsigned long)file.size(), (unsigned long)wantSize );
+    return false;
+  }
+  if ( haveCrc && file.crc() != wantCrc ) {
+    error_.set( "%s: bad checksum", label );
+    return false;
+  }
+  return true;
+}
+
 bool InstallService::copyFile( const char *rel ) {
   uint32_t wantCrc = 0, wantSize = 0;
   bool haveCrc, haveSize;
@@ -142,14 +155,7 @@ bool InstallService::copyFile( const char *rel ) {
   progress_.report( label );
   bool ok = remote_.download( dir_, rel, *file, label );
   if ( !staging_.closeFile( rel, ok ) ) return false;
-  if ( haveSize && file->size() != wantSize ) {
-    error_.set( "%s: got %lu bytes instead of %lu", label, (unsigned long)file->size(), (unsigned long)wantSize );
-    return false;
-  }
-  if ( haveCrc && file->crc() != wantCrc ) {
-    error_.set( "%s: bad checksum", label );
-    return false;
-  }
+  if ( !validateDownload( label, *file, wantCrc, wantSize, haveCrc, haveSize ) ) return false;
   staging_.addToInstallList( rel );
   return true;
 }

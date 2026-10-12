@@ -104,20 +104,25 @@ void MenuController::install() {
   view_.showResult( ok, msg, error_ );
 }
 
+bool MenuController::confirmRemove( const Program &program ) {
+  char msg[120];
+  snprintf( msg, sizeof( msg ), " Remove %s from %s\\%s? (Y/N)", program.name, config_.dest, program.dir );
+  view_.showQuestion( msg );
+  unsigned char answer = keyAscii( waitKey() );
+  if ( answer != 'y' && answer != 'Y' ) {
+    view_.clearStatus();
+    return false;
+  }
+  return true;
+}
+
 void MenuController::remove() {
   Program &p = programs_.at( cursor_.sel() );
   if ( !p.isInstalled() ) {
     view_.showMessage( " Not installed." );
     return;
   }
-  char msg[120];
-  snprintf( msg, sizeof( msg ), " Remove %s from %s\\%s? (Y/N)", p.name, config_.dest, p.dir );
-  view_.showQuestion( msg );
-  unsigned char answer = keyAscii( waitKey() );
-  if ( answer != 'y' && answer != 'Y' ) {
-    view_.clearStatus();
-    return;
-  }
+  if ( !confirmRemove( p ) ) return;
   char dir[13];
   strcpy( dir, p.dir );
   bool ok = remover_.remove( p );
@@ -125,6 +130,7 @@ void MenuController::remove() {
   cursor_.setCount( programs_.count() );
   cursor_.clamp();
   redraw();
+  char msg[120];
   snprintf( msg, sizeof( msg ), "Removed %s", dir );
   view_.showResult( ok, msg, error_ );
 }
