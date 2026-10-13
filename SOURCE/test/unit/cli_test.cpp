@@ -23,7 +23,7 @@ public:
 };
 
 TEST( cliListAndInstallPrintTheResults ) {
-  static const BuildProfile dos = { "DOS", "DOSINST", "DOSINSTW", "0.3.0", false };
+  static const BuildProfile dos = { "DOS", "DOSINST", "DOSINSTW", "0.3.0", false, "DOSInst Store" };
   FakeStore store;
   FakeFileSystem fs;
   FakeUpdater updater;
@@ -74,7 +74,7 @@ public:
 };
 
 TEST( menuRemovesTheSelectedProgramAfterY ) {
-  static const BuildProfile dos = { "DOS", "DOSINST", "DOSINST", "0.3.0", false };
+  static const BuildProfile dos = { "DOS", "DOSINST", "DOSINST", "0.3.0", false, "DOSInst Store" };
   FakeStore store;
   FakeFileSystem fs;
   FakeUpdater updater;
@@ -100,7 +100,7 @@ TEST( menuRemovesTheSelectedProgramAfterY ) {
   menu.run();
   CHECK( !fs.exists( "C:\\APPS\\OLD" ) );
   CHECK_INT( programs.count(), 1 );
-  CHECK_STR( screen.text( 0 ), " DOSINST 0.3.0  -  ftp.example.org:21/  ->  C:\\APPS" );
+  CHECK_STR( screen.text( 0 ), " DOSInst Store 0.3.0  -  ftp.example.org:21/  ->  C:\\APPS" );
   CHECK_STR( screen.text( 2 ), " Hello                              HELLO     1.0         -           new" );
   CHECK_STR( screen.text( 23 ), " Removed OLD" );
 }

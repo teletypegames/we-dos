@@ -42,7 +42,7 @@ void CliView::printRemoved( const char *where ) {
 
 void CliView::printUsage( const BuildProfile &profile ) {
   const char *me = profile.selfFolder;
-  printTo( out_, "%s %s - install programs from an FTP server\n\n", me, profile.version );
+  printTo( out_, "%s %s - install programs from an FTP server\n\n", profile.title, profile.version );
   printTo( out_, "  %-8s                 menu\n", me );
   printTo( out_, "  %-8s LIST            list the programs\n", me );
   printTo( out_, "  %-8s INSTALL folder  install or update a program\n", me );

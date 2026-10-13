@@ -27,7 +27,7 @@ die() { echo "[ci-store] error: $*" >&2; exit 1; }
 [ -d "$STORE" ] || die "no store folder at $STORE"
 VERSION="${TAG#v}"
 
-# publish NAME PLATFORM DESCRIPTION
+# publish FOLDER NAME PLATFORM DESCRIPTION
 publish() {
   name="$1"
   [ -f "$name.EXE" ] || die "$name.EXE is not built — run scripts/ci-build.sh first"
@@ -37,7 +37,7 @@ publish() {
   mkdir "$new"
   cp "$name.EXE" README.md LICENSE "$new/"
   printf '[program]\r\nname=%s\r\ndescription=%s\r\nversion=%s\r\nplatform=%s\r\n' \
-    "$name" "$3" "$VERSION" "$2" > "$new/INFO.INI"
+    "$2" "$4" "$VERSION" "$3" > "$new/INFO.INI"
   sh server/mkfiles.sh "$new"
   chown -R "$STORE_OWNER" "$new" 2>/dev/null || say "could not chown to $STORE_OWNER, keeping the owner"
   chmod -R a+rX "$new"
@@ -50,5 +50,5 @@ publish() {
   ls -l "$STORE/$name"
 }
 
-publish DOSINST DOS "Installs, updates and removes DOS programs from this store. Installing it here updates DOSINST itself, in its own folder; DOSINST.CFG is kept."
-publish DOSINSTW WIN32 "DOSINST for Windows 95 and later. Installing it here updates DOSINSTW itself, in its own folder; DOSINST.CFG is kept."
+publish DOSINST "DOSInst Store" DOS "Installs, updates and removes DOS programs from this store. Installing it here updates DOSINST itself, in its own folder; DOSINST.CFG is kept."
+publish DOSINSTW "DOSInst Store for Windows" WIN32 "DOSINST for Windows 95 and later. Installing it here updates DOSINSTW itself, in its own folder; DOSINST.CFG is kept."

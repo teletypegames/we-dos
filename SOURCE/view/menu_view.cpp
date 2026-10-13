@@ -83,7 +83,7 @@ void MenuView::drawDescription( const Program *program ) {
 }
 
 void MenuView::draw( ProgramList &programs, const ListCursor &cursor ) {
-  fieldf( canvas_, 0, 0, AttrTitle, Cols, " %s %s  -  %s:%u%s  ->  %s", profile_.selfFolder, profile_.version,
+  fieldf( canvas_, 0, 0, AttrTitle, Cols, " %s %s  -  %s:%u%s  ->  %s", profile_.title, profile_.version,
           config_.server, config_.port, config_.root, config_.dest );
   fieldf( canvas_, 0, 1, AttrHead, Cols, " %-34s %-9s %-11s %-11s %s", "Program", "Folder", "Server", "Installed",
           "Status" );

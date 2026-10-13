@@ -6,7 +6,11 @@ DOSINST – installs, updates and removes DOS programs from an FTP server.
 
 Both update themselves from the store once installed.
 
-**New in 0.4.0:**
+**New in 0.5.1:**
+
+- The store and the title bar call it DOSInst Store (DOSInst Store for Windows for DOSINSTW); the folders, the executables and `DOSINST.CFG` keep their names
+
+**0.4.0:**
 
 - The code is rebuilt in layers (model, repositories, services, controllers, views) on doslib, the library DOSINST shares with GMENU; the menu and the commands work as in 0.3.0
 - Fixed: with more than 7 programs on the server the DOS build could overwrite its own memory (the program list was allocated too small)

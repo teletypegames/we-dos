@@ -20,7 +20,7 @@
 #include "platform/exe_dir.h"
 #include "platform/dos/mtcp_network.h"
 
-static const BuildProfile Profile = { "DOS", "DOSINST", "DOSINSTW", Version, false };
+static const BuildProfile Profile = { "DOS", "DOSINST", "DOSINSTW", Version, false, "DOSInst Store" };
 
 class DumpAndEsc : public ScriptEnd {
 public:

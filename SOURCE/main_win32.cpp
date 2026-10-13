@@ -21,7 +21,7 @@
 #include "platform/exe_dir.h"
 #include "platform/win32/winsock_network.h"
 
-static const BuildProfile Profile = { "WIN32", "DOSINSTW", "DOSINST", Version, true };
+static const BuildProfile Profile = { "WIN32", "DOSINSTW", "DOSINST", Version, true, "DOSInst Store for Windows" };
 
 class DumpAndEsc : public ScriptEnd {
 public:

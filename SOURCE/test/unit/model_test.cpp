@@ -55,8 +55,8 @@ TEST( configKeepsTheDefaults ) {
 }
 
 TEST( buildProfilesAcceptTheirPlatforms ) {
-  BuildProfile dos = { "DOS", "DOSINST", "DOSINSTW", "1.0", false };
-  BuildProfile win32 = { "WIN32", "DOSINSTW", "DOSINST", "1.0", true };
+  BuildProfile dos = { "DOS", "DOSINST", "DOSINSTW", "1.0", false, "DOSInst Store" };
+  BuildProfile win32 = { "WIN32", "DOSINSTW", "DOSINST", "1.0", true, "DOSInst Store for Windows" };
   CHECK( dos.accepts( "" ) && dos.accepts( "dos" ) && !dos.accepts( "WIN32" ) );
   CHECK( win32.accepts( "DOS" ) && win32.accepts( "WIN32" ) && !win32.accepts( "OS2" ) );
   CHECK( dos.isSelf( "dosinst" ) && dos.isOther( "DOSINSTW" ) );

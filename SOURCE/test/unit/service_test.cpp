@@ -12,7 +12,7 @@
 #include "../../service/install_service.h"
 #include "../../service/remove_service.h"
 
-static const BuildProfile Dos = { "DOS", "DOSINST", "DOSINSTW", "0.3.0", false };
+static const BuildProfile Dos = { "DOS", "DOSINST", "DOSINSTW", "0.3.0", false, "DOSInst Store" };
 
 /* DOSINST with its layers on a fake store and a fake disk. */
 struct Installer {
@@ -76,7 +76,7 @@ TEST( catalogListsWhatRunsHereAndWhatIsInstalled ) {
 }
 
 TEST( catalogOfTheWin32BuildHasBothPlatforms ) {
-  BuildProfile win32 = { "WIN32", "DOSINSTW", "DOSINST", "0.3.0", true };
+  BuildProfile win32 = { "WIN32", "DOSINSTW", "DOSINST", "0.3.0", true, "DOSInst Store for Windows" };
   Installer t( win32 );
   t.store.add( "WINONLY/INFO.INI", "VERSION=1\r\nPLATFORM=WIN32\r\n" );
   t.store.add( "HELLO/INFO.INI", "VERSION=1\r\nPLATFORM=DOS\r\n" );
