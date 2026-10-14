@@ -11,7 +11,7 @@ There are two builds of the same source: `DOSINST.EXE` for DOS (mTCP over a pack
 ## The FTP share
 
 ```
-/                     (PATH in DOSINST.CFG)
+/APPS/                (PATH in DOSINST.CFG)
   HELLO/
     INFO.INI          <- name, description, version
     FILES.LST         <- optional: CRC32 and size of every file (server/mkfiles.sh)
@@ -64,7 +64,7 @@ Keys in the menu: Up/Down/PgUp/PgDn/Home/End select, **Enter** installs or updat
 | `SERVER` | – | FTP server name or IP address (required) |
 | `PORT` | `21` | |
 | `USER`, `PASSWORD` | `anonymous`, `dosinst@` | |
-| `PATH` | `/` | folder on the server that holds the program folders |
+| `PATH` | `/APPS` | folder on the server that holds the program folders |
 | `DEST` | `C:\APPS` | programs are installed to `DEST\<folder>` |
 
 ## Network setup
@@ -89,16 +89,11 @@ From DOSBox the Mac is `10.0.2.2`; only connections started from DOS work, which
 
 ## The server
 
-`compose.yaml` runs the FTP server (`server/ftpserver.py`, [pyftpdlib](https://github.com/giampaolo/pyftpdlib)) in a container: anonymous, read-only, passive mode only (`PORT`/`EPRT` get a 502), without root and with a read-only file system. It serves `./programs`, which is not in git: copy the program folders there.
+The store is the `APPS` folder of the Teletype Games FTP server, `ftp://ftp.teletypegames.org/APPS` ([infra/ftp-server](https://git.teletypegames.org/infra/ftp-server)): anonymous, read-only, passive mode only. Ports: `21` (control) and `30000-30019` (passive data). DOSINST connects to the data port on the server's own address, so it needs no masquerading.
 
-```sh
-echo FTP_MASQUERADE=<public IP> > .env   # the address announced in PASV replies
-docker compose up -d --build
-```
+A tag of a program's repository publishes it there (its pipeline's `store` step, `/srv/stacks/ftp-server/root/APPS` on the server). By hand: copy the folder into `/srv/stacks/ftp-server/root/APPS/` and run `server/mkfiles.sh` on it; no restart is needed.
 
-Ports: `21` (control) and `30000-30009` (passive data). DOSINST connects to the data port on the server's own address, so only other FTP clients need `FTP_MASQUERADE`.
-
-The live server is `ftp.teletypegames.org` (the `dosinst` stack on vps.teletype.hu, `/srv/stacks/dosinst`). To publish a program, copy its folder into `/srv/stacks/dosinst/programs/` and run `server/mkfiles.sh` on it; no restart is needed.
+The server shows the folders of `APPS` at its root too, so a DOSINST older than 0.6.0, with `PATH=/` in its `DOSINST.CFG`, keeps installing and updating itself.
 
 ## Building
 
@@ -143,14 +138,14 @@ SOURCE/test/unit/run.sh            # all
 SOURCE/test/unit/run.sh install    # the tests with "install" in their name
 ```
 
-`SOURCE/test/run.sh` serves `SOURCE/test/repo` with `server/ftpserver.py` on the host (needs `pip install pyftpdlib`) and runs DOSINST.EXE in a headless DOSBox Staging: it lists, installs, updates and removes programs from the command line and from the menu, checks the copied files byte by byte, breaks a download on purpose and updates DOSINST itself. The menu is tested with a test build (`build.sh test`) that takes its keys from `TESTKEYS` and saves the screen when they run out. `SOURCE/test/runw32.sh` does the same with DOSINSTW.EXE under Wine, from the command line.
+`SOURCE/test/run.sh` serves `SOURCE/test/repo` as `APPS` with `SOURCE/test/ftpserver.py` on the host (needs `pip install pyftpdlib`) and runs DOSINST.EXE in a headless DOSBox Staging: it lists, installs, updates and removes programs from the command line and from the menu, checks the copied files byte by byte, breaks a download on purpose and updates DOSINST itself. The menu is tested with a test build (`build.sh test`) that takes its keys from `TESTKEYS` and saves the screen when they run out. `SOURCE/test/runw32.sh` does the same with DOSINSTW.EXE under Wine, from the command line.
 
 ```sh
 PYTHON=/path/to/python-with-pyftpdlib SOURCE/test/run.sh
 PYTHON=/path/to/python-with-pyftpdlib SOURCE/test/runw32.sh    # needs Wine
 ```
 
-To try it against a local server, start `FTP_ROOT=SOURCE/test/repo python3 server/ftpserver.py` and set `SERVER=10.0.2.2` and `PORT=2121` in `DOSINST.CFG`.
+To try it against a local server, start `FTP_ROOT=SOURCE/test/repo python3 SOURCE/test/ftpserver.py` and set `SERVER=10.0.2.2`, `PORT=2121` and `PATH=/` in `DOSINST.CFG`.
 
 ## Releases
 

@@ -6,7 +6,11 @@ DOSINST – installs, updates and removes DOS programs from an FTP server.
 
 Both update themselves from the store once installed.
 
-**New in 0.5.1:**
+**New in 0.6.0:**
+
+- The store moved to the `APPS` folder of the Teletype Games FTP server: `PATH` is `/APPS` by default and in the `DOSINST.CFG` of the zip. An installed DOSINST with `PATH=/` keeps working: the server shows the store at its root too
+
+**0.5.1:**
 
 - The store and the title bar call it DOSInst Store (DOSInst Store for Windows for DOSINSTW); the folders, the executables and `DOSINST.CFG` keep their names
 

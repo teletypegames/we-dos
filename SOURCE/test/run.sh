@@ -18,7 +18,10 @@ PORT=${PORT:-2121}
 WORK=$(mktemp -d)
 trap 'kill $SERVER 2>/dev/null; rm -rf "$WORK"' EXIT
 
-cp -R repo "$WORK/repo"
+# The store is in APPS, as on the live server; DOSINST.CFG has no PATH, so the default.
+mkdir -p "$WORK/ftp"
+cp -R repo "$WORK/ftp/APPS"
+ln -s ftp/APPS "$WORK/repo"
 # HELLO is checked against a FILES.LST, BIGFILE only by the size the server reports.
 sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
 # A Win32 program and the Win32 build of DOSINST: the DOS build lists neither.
@@ -32,7 +35,7 @@ cp "$MTCP/NE2000.COM" "$MTCP/DHCP.EXE" "$WORK/c/MTCP/"
 printf 'PACKETINT 0x60\r\n' > "$WORK/c/MTCP/MTCP.CFG"
 printf 'SERVER=10.0.2.2\r\nPORT=%s\r\nDEST=C:\\APPS\r\n' "$PORT" > "$WORK/c/DOSINST/DOSINST.CFG"
 
-FTP_ROOT="$WORK/repo" FTP_PORT=$PORT FTP_PASSIVE=60000-60099 "$PYTHON" ../../server/ftpserver.py > "$WORK/ftp.log" 2>&1 &
+FTP_ROOT="$WORK/ftp" FTP_PORT=$PORT FTP_PASSIVE=60000-60099 "$PYTHON" ftpserver.py > "$WORK/ftp.log" 2>&1 &
 SERVER=$!
 sleep 1
 

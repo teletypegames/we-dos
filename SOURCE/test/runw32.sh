@@ -18,7 +18,10 @@ trap 'kill $SERVER 2>/dev/null; rm -rf "$WORK"' EXIT
 # Wine maps / to Z:, so Z:\... is the same folder seen from Windows.
 WINWORK="Z:$(echo "$WORK" | tr '/' '\\')"
 
-cp -R repo "$WORK/repo"
+# The store is in APPS, as on the live server; DOSINST.CFG has no PATH, so the default.
+mkdir -p "$WORK/ftp"
+cp -R repo "$WORK/ftp/APPS"
+ln -s ftp/APPS "$WORK/repo"
 sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
 mkdir -p "$WORK/repo/WINONLY" "$WORK/repo/DOSINST"
 printf '[program]\r\nname=Windows Only\r\nversion=1.0\r\nplatform=WIN32\r\n' > "$WORK/repo/WINONLY/INFO.INI"
@@ -28,7 +31,7 @@ mkdir -p "$WORK/bin"
 cp ../../DOSINSTW.EXE "$WORK/bin/"
 printf 'SERVER=127.0.0.1\r\nPORT=%s\r\nDEST=%s\\APPS\r\n' "$PORT" "$WINWORK" > "$WORK/bin/DOSINST.CFG"
 
-FTP_ROOT="$WORK/repo" FTP_PORT=$PORT FTP_PASSIVE=60100-60199 "$PYTHON" ../../server/ftpserver.py > "$WORK/ftp.log" 2>&1 &
+FTP_ROOT="$WORK/ftp" FTP_PORT=$PORT FTP_PASSIVE=60100-60199 "$PYTHON" ftpserver.py > "$WORK/ftp.log" 2>&1 &
 SERVER=$!
 sleep 1
 

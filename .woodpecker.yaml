@@ -11,10 +11,11 @@
 # release: DOSINST-<tag>.zip and DOSINSTW-<tag>.zip with the folders to install, and the
 # two executables alone.
 #
-# A tag also puts both builds into their own program store (ftp://ftp.teletypegames.org),
-# so an installed DOSINST offers its update: the store step writes the DOSINST and DOSINSTW
-# folders with an INFO.INI and a FILES.LST into the server's /srv/stacks/dosinst/programs. The volume needs
-# the repository to be trusted for volumes in Woodpecker (Repo settings -> Trusted).
+# A tag also puts both builds into their own program store
+# (ftp://ftp.teletypegames.org/APPS), so an installed DOSINST offers its update: the store
+# step writes the DOSINST and DOSINSTW folders with an INFO.INI and a FILES.LST into the
+# server's /srv/stacks/ftp-server/root/APPS. The volume needs the repository to be trusted
+# for volumes in Woodpecker (Repo settings -> Trusted).
 when:
   - event: [push, manual]
     branch: master
@@ -51,7 +52,7 @@ steps:
   - name: store
     image: alpine
     volumes:
-      - /srv/stacks/dosinst/programs:/store
+      - /srv/stacks/ftp-server/root/APPS:/store
     commands:
       - scripts/ci-store.sh
     when:

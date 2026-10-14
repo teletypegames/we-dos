@@ -51,7 +51,7 @@ TEST( configKeepsTheDefaults ) {
   CHECK_INT( config.port, 2121 );
   CHECK_STR( config.dest, "D:\\GAMES" );
   CHECK_STR( config.user, "anonymous" );
-  CHECK_STR( config.root, "/" );
+  CHECK_STR( config.root, "/APPS" );
 }
 
 TEST( buildProfilesAcceptTheirPlatforms ) {
