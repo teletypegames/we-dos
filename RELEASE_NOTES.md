@@ -8,7 +8,7 @@ Both update themselves from the store once installed.
 
 **New in 0.6.0:**
 
-- The store moved to the `APPS` folder of the Teletype Games FTP server: `PATH` is `/APPS` by default and in the `DOSINST.CFG` of the zip. An installed DOSINST with `PATH=/` keeps working: the server shows the store at its root too
+- The store moved to the `APPS` folder of the Teletype Games FTP server: `PATH` is `/APPS` by default and in the `DOSINST.CFG` of the zip. An installed DOSINST with `PATH=/` in its `DOSINST.CFG` needs `PATH=/APPS` there (the update keeps the old file)
 
 **0.5.1:**
 

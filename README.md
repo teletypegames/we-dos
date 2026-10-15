@@ -93,7 +93,7 @@ The store is the `APPS` folder of the Teletype Games FTP server, `ftp://ftp.tele
 
 A tag of a program's repository publishes it there (its pipeline's `store` step, `/srv/stacks/ftp-server/root/APPS` on the server). By hand: copy the folder into `/srv/stacks/ftp-server/root/APPS/` and run `server/mkfiles.sh` on it; no restart is needed.
 
-The server shows the folders of `APPS` at its root too, so a DOSINST older than 0.6.0, with `PATH=/` in its `DOSINST.CFG`, keeps installing and updating itself.
+The root of the server has only `APPS` and `WIKI`. A DOSINST older than 0.6.0 has `PATH=/` in its `DOSINST.CFG`, which an update never changes: set `PATH=/APPS` in it by hand.
 
 ## Building
 
