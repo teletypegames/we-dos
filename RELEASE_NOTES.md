@@ -16,7 +16,7 @@ Both update themselves from the store once installed.
 
 **0.4.0:**
 
-- The code is rebuilt in layers (model, repositories, services, controllers, views) on doslib, the library DOSINST shares with GMENU; the menu and the commands work as in 0.3.0
+- The code is rebuilt in layers (model, repositories, services, controllers, views) on DOSLIB, the library DOSINST shares with GMENU; the menu and the commands work as in 0.3.0
 - Fixed: with more than 7 programs on the server the DOS build could overwrite its own memory (the program list was allocated too small)
 - `INFO.INI` and `DOSINST.CFG` are read like GMENU's `METADATA.INI`: a UTF-8 byte order mark is skipped, `#` lines are comments, quotes around a value are removed
 - Unit tests on the host and a layer check run in the pipeline before the DOSBox and Wine tests

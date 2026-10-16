@@ -125,7 +125,7 @@ The code is in layers; each one uses only the ones below it, and only through th
 | `SOURCE/view` | The menu screen and the command line output. |
 | `SOURCE/platform` | DOSINST's own ports (`SelfUpdater`, `exeDir`) and their DOS / Win32 implementations, the network adapters. |
 | `SOURCE/app` | `runDosinst`: puts the layers together for a machine. |
-| `SOURCE/lib` | doslib, shared with [GMENU](https://git.teletypegames.org/dos/gmenu): strings, INI, CRC-32, the FTP client, the screen and the keyboard, the file system, the test helpers. |
+| `SOURCE/lib` | DOSLIB, shared with [GMENU](https://git.teletypegames.org/dos/gmenu): strings, INI, CRC-32, the FTP client, the screen and the keyboard, the file system, the test helpers. |
 
 The rules of the code (C++98 for Open Watcom, interfaces, names, format) are in `SOURCE/lib/README.md`.
 
