@@ -6,7 +6,11 @@ DOSINST – installs, updates and removes DOS programs from an FTP server.
 
 Both update themselves from the store once installed.
 
-**New in 0.6.0:**
+**New in 0.6.1:**
+
+- No change in the program: the first release published by the pipeline the WarpEngine of teletypegames.org generates. Besides the Gitea release and the FTP store, it is in the Teletype Games catalog too, with every earlier version
+
+**0.6.0:**
 
 - The store moved to the `APPS` folder of the Teletype Games FTP server: `PATH` is `/APPS` by default and in the `DOSINST.CFG` of the zip. An installed DOSINST with `PATH=/` in its `DOSINST.CFG` needs `PATH=/APPS` there (the update keeps the old file)
 
