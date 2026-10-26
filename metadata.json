@@ -8,6 +8,25 @@
   "repo": "https://git.teletypegames.org/dos/dosinst",
   "dos": {
     "folder": "DOSINST",
-    "win32_folder": "DOSINSTW"
+    "files": [
+      "DOSINST.EXE",
+      "DOSINST.CFG",
+      "README.md",
+      "LICENSE"
+    ],
+    "settings": [
+      "DOSINST.CFG"
+    ],
+    "store_name": "DOSInst Store",
+    "store_description": "Installs, updates and removes DOS programs from this store. Installing it here updates DOSINST itself, in its own folder; DOSINST.CFG is kept.",
+    "win32_folder": "DOSINSTW",
+    "win32_files": [
+      "DOSINSTW.EXE",
+      "DOSINST.CFG",
+      "README.md",
+      "LICENSE"
+    ],
+    "win32_store_name": "DOSInst Store for Windows",
+    "win32_store_description": "DOSINST for Windows 95 and later. Installing it here updates DOSINSTW itself, in its own folder; DOSINST.CFG is kept."
   }
 }
