@@ -1,5 +1,6 @@
 {
   "name": "dosinst",
+  "version": "0.6.1",
   "title": "DOSINST",
   "author": "Teletype Games",
   "desc": "Installs, updates and removes DOS programs from an FTP store (ftp://ftp.teletypegames.org/APPS). DOSINSTW is the same program for Windows 95 and later.",
