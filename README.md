@@ -91,9 +91,9 @@ From DOSBox the Mac is `10.0.2.2`; only connections started from DOS work, which
 
 The store is the `APPS` folder of the Teletype Games FTP server, `ftp://ftp.teletypegames.org/APPS` ([infra/ftp-server](https://git.teletypegames.org/infra/ftp-server)): anonymous, read-only, passive mode only. Ports: `21` (control) and `30000-30019` (passive data). DOSINST connects to the data port on the server's own address, so it needs no masquerading.
 
-A tag of a program's repository publishes it there (its pipeline's `store` step, `/srv/stacks/ftp-server/root/APPS` on the server). By hand: copy the folder into `/srv/stacks/ftp-server/root/APPS/` and run `server/mkfiles.sh` on it; no restart is needed.
+The folder is the DOS shelf of the WarpEngine of teletypegames.org (`WARP_DIR/shelves/APPS` on the server, mounted as `APPS`): a tag of a program's repository publishes it to the catalog, and the engine rebuilds the shelf from the catalog, each program's folder without its settings files and with an `INFO.INI` and a `FILES.LST`. A program hidden or deleted in the catalog leaves the store. By hand: copy a folder into `/srv/stacks/teletype-games/data/softwares/shelves/APPS/` and run `server/mkfiles.sh` on it; the engine leaves a folder it did not write in place, and no restart is needed.
 
-The root of the server has only `APPS` and `WIKI`. A DOSINST older than 0.6.0 has `PATH=/` in its `DOSINST.CFG`, which an update never changes: set `PATH=/APPS` in it by hand.
+The root of the server has `APPS`, `C64`, `PLUS4`, `WARP` and `WIKI`. A DOSINST older than 0.6.0 has `PATH=/` in its `DOSINST.CFG`, which an update never changes: set `PATH=/APPS` in it by hand.
 
 ## Building
 
@@ -149,7 +149,7 @@ To try it against a local server, start `FTP_ROOT=SOURCE/test/repo python3 SOURC
 
 ## Releases
 
-Woodpecker (`.woodpecker.yaml`, a `platform: dos` marker) runs the pipeline the WarpEngine of teletypegames.org serves, with the commands of the [dos-tools](https://git.teletypegames.org/build/dos-tools) builder image (Open Watcom, DOSBox Staging, Wine, clang-format): on every push `dos-check` (the code style, the layers and the unit tests), `dos-build` (`SOURCE/build.sh`) and `dos-test` (`SOURCE/test/run.sh` and `SOURCE/test/runw32.sh`). A `vX.Y.Z` tag, which has to match `Version` in `SOURCE/app/version.h`, also publishes a Gitea release with `RELEASE_NOTES.md` as its text and four files: `DOSINST-vX.Y.Z.zip` and `DOSINSTW-vX.Y.Z.zip` (the folders to install on DOS and on Windows) and `DOSINST.EXE` and `DOSINSTW.EXE` (to update an installed one by hand), publishes the release to the WarpEngine catalog, and puts both builds into the store (the `DOSINST` and `DOSINSTW` folders, without `DOSINST.CFG`), so installed copies update themselves. What a release holds is the `dos` block of `metadata.json`.
+Woodpecker (`.woodpecker.yaml`, a `platform: dos` marker) runs the pipeline the WarpEngine of teletypegames.org serves, with the commands of the [dos-tools](https://git.teletypegames.org/build/dos-tools) builder image (Open Watcom, DOSBox Staging, Wine, clang-format): on every push `dos-check` (the code style, the layers and the unit tests), `dos-build` (`SOURCE/build.sh`) and `dos-test` (`SOURCE/test/run.sh` and `SOURCE/test/runw32.sh`). A `vX.Y.Z` tag, which has to match `Version` in `SOURCE/app/version.h`, also publishes a Gitea release with `RELEASE_NOTES.md` as its text and four files: `DOSINST-vX.Y.Z.zip` and `DOSINSTW-vX.Y.Z.zip` (the folders to install on DOS and on Windows) and `DOSINST.EXE` and `DOSINSTW.EXE` (to update an installed one by hand), and publishes the release to the WarpEngine catalog, whose DOS shelf is the store: the engine puts both builds there (the `DOSINST` and `DOSINSTW` folders, without `DOSINST.CFG`), so installed copies update themselves. What a release holds is the `dos` block of `metadata.json`.
 
 ```sh
 git tag v0.1.0

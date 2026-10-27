@@ -5,6 +5,7 @@ programs/
 SOURCE/build/
 .DS_Store
 dist/
+/.release-assets
 # Written when this checkout is also the installed DOSINST (C:\DOSINST in DOSBox)
 /INFO.INI
 /INSTALL.LST
