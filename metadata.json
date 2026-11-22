@@ -5,7 +5,7 @@
   "author": "Teletype Games",
   "desc": "Installs, updates and removes DOS programs from an FTP store (ftp://ftp.teletypegames.org/APPS). WEDOSW is the same program for Windows 95 and later.",
   "license": "GPL-3.0",
-  "category": "tool",
+  "category": "store",
   "repo": "https://git.teletypegames.org/dos/we-dos",
   "dos": {
     "folder": "WEDOS",
