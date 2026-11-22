@@ -4,8 +4,8 @@
    the installed version.
 */
 
-#ifndef DOSINST_MODEL_PROGRAM_H
-#define DOSINST_MODEL_PROGRAM_H
+#ifndef WEDOS_MODEL_PROGRAM_H
+#define WEDOS_MODEL_PROGRAM_H
 
 static const char InfoFile[] = "INFO.INI";
 

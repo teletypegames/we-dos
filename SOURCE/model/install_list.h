@@ -3,8 +3,8 @@
    path per line. An update deletes the files of the old list the new one does not have.
 */
 
-#ifndef DOSINST_MODEL_INSTALL_LIST_H
-#define DOSINST_MODEL_INSTALL_LIST_H
+#ifndef WEDOS_MODEL_INSTALL_LIST_H
+#define WEDOS_MODEL_INSTALL_LIST_H
 
 static const char InstallListFile[] = "INSTALL.LST";
 

@@ -1,3 +1,5 @@
+#include <stddef.h>
+
 #include "remove_service.h"
 #include "../lib/core/error.h"
 #include "../lib/core/str.h"
@@ -11,7 +13,7 @@ RemoveService::RemoveService( InstalledProgramRepository &installed, const Build
 bool RemoveService::remove( Program &program ) {
   error_.clear();
   if ( profile_.isSelf( program.dir ) ) {
-    error_.set( "DOSINST does not remove itself" );
+    error_.set( "WEDOS does not remove itself" );
     return false;
   }
   if ( !isDosName( program.dir ) || !installed_.isInstalled( program.dir ) ) {
@@ -21,4 +23,10 @@ bool RemoveService::remove( Program &program ) {
   bool ok = installed_.remove( program.dir );
   program.local[0] = 0;
   return ok;
+}
+
+void RemoveService::removeFormer() {
+  if ( profile_.formerFolder == NULL || !installed_.isInstalled( profile_.formerFolder ) ) return;
+  installed_.remove( profile_.formerFolder );
+  error_.clear();
 }

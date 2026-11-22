@@ -23,7 +23,7 @@ public:
 };
 
 TEST( cliListAndInstallPrintTheResults ) {
-  static const BuildProfile dos = { "DOS", "DOSINST", "DOSINSTW", "0.3.0", false, "DOSInst Store" };
+  static const BuildProfile dos = { "DOS", "WEDOS", "WEDOSW", "0.3.0", false, "WEDOS Store", NULL };
   FakeStore store;
   FakeFileSystem fs;
   FakeUpdater updater;
@@ -31,7 +31,7 @@ TEST( cliListAndInstallPrintTheResults ) {
   ProgramList programs;
   CapturedOutput out;
   CliView view( out );
-  FsInstalledProgramRepository installed( fs, "C:\\APPS", "C:\\DOSINST", dos, error );
+  FsInstalledProgramRepository installed( fs, "C:\\APPS", "C:\\WEDOS", dos, error );
   FsStagingArea staging( fs, error );
   CatalogService catalog( store, installed, dos, programs, error );
   InstallService installer( store, installed, staging, updater, catalog, dos, view, error );
@@ -74,7 +74,7 @@ public:
 };
 
 TEST( menuRemovesTheSelectedProgramAfterY ) {
-  static const BuildProfile dos = { "DOS", "DOSINST", "DOSINST", "0.3.0", false, "DOSInst Store" };
+  static const BuildProfile dos = { "DOS", "WEDOS", "WEDOS", "0.3.0", false, "WEDOS Store", NULL };
   FakeStore store;
   FakeFileSystem fs;
   FakeUpdater updater;
@@ -85,7 +85,7 @@ TEST( menuRemovesTheSelectedProgramAfterY ) {
   MemoryScreen screen;
   Canvas canvas( screen );
   MenuView view( canvas, config, dos );
-  FsInstalledProgramRepository installed( fs, config.dest, "C:\\DOSINST", dos, error );
+  FsInstalledProgramRepository installed( fs, config.dest, "C:\\WEDOS", dos, error );
   FsStagingArea staging( fs, error );
   CatalogService catalog( store, installed, dos, programs, error );
   InstallService installer( store, installed, staging, updater, catalog, dos, view, error );
@@ -100,7 +100,7 @@ TEST( menuRemovesTheSelectedProgramAfterY ) {
   menu.run();
   CHECK( !fs.exists( "C:\\APPS\\OLD" ) );
   CHECK_INT( programs.count(), 1 );
-  CHECK_STR( screen.text( 0 ), " DOSInst Store 0.3.0  -  ftp.example.org:21/APPS  ->  C:\\APPS" );
+  CHECK_STR( screen.text( 0 ), " WEDOS Store 0.3.0  -  ftp.example.org:21/APPS  ->  C:\\APPS" );
   CHECK_STR( screen.text( 2 ), " Hello                              HELLO     1.0         -           new" );
   CHECK_STR( screen.text( 23 ), " Removed OLD" );
 }

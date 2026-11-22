@@ -8,13 +8,15 @@
 #include "../../model/program_list.h"
 #include "../../repository/fs/fs_installed_program_repository.h"
 #include "../../repository/fs/fs_staging_area.h"
+#include "../../repository/fs/ini_config_repository.h"
+#include "../../model/config.h"
 #include "../../service/catalog_service.h"
 #include "../../service/install_service.h"
 #include "../../service/remove_service.h"
 
-static const BuildProfile Dos = { "DOS", "DOSINST", "DOSINSTW", "0.3.0", false, "DOSInst Store" };
+static const BuildProfile Dos = { "DOS", "WEDOS", "WEDOSW", "0.3.0", false, "WEDOS Store", NULL };
 
-/* DOSINST with its layers on a fake store and a fake disk. */
+/* WEDOS with its layers on a fake store and a fake disk. */
 struct Installer {
   FakeStore store;
   FakeFileSystem fs;
@@ -29,12 +31,12 @@ struct Installer {
   RemoveService remover;
 
   explicit Installer( const BuildProfile &profile = Dos )
-    : installed( fs, "C:\\APPS", "C:\\DOSINST", profile, error ), staging( fs, error ),
+    : installed( fs, "C:\\APPS", "C:\\WEDOS", profile, error ), staging( fs, error ),
       catalog( store, installed, profile, programs, error ),
       installer( store, installed, staging, updater, catalog, profile, progress, error ),
       remover( installed, profile, error ) {
-    fs.add( "C:\\DOSINST\\DOSINST.EXE", "old exe" );
-    fs.add( "C:\\DOSINST\\DOSINST.CFG", "SERVER=x" );
+    fs.add( "C:\\WEDOS\\WEDOS.EXE", "old exe" );
+    fs.add( "C:\\WEDOS\\WEDOS.CFG", "SERVER=x" );
     fs.makeFolder( "C:\\APPS" );
   }
 
@@ -59,7 +61,7 @@ TEST( catalogListsWhatRunsHereAndWhatIsInstalled ) {
   Installer t;
   t.store.add( "HELLO/INFO.INI", "NAME=Hello\r\nVERSION=1.1\r\n" );
   t.store.add( "WINONLY/INFO.INI", "NAME=Windows\r\nVERSION=1\r\nPLATFORM=WIN32\r\n" );
-  t.store.add( "DOSINSTW/INFO.INI", "VERSION=9\r\n" );
+  t.store.add( "WEDOSW/INFO.INI", "VERSION=9\r\n" );
   t.store.add( "NOINFO/X.TXT", "x" );
   t.store.add( "ABC/INFO.INI", "VERSION=2\r\n" );
   t.fs.add( "C:\\APPS\\HELLO\\INFO.INI", "VERSION=1.0\r\n" );
@@ -76,11 +78,11 @@ TEST( catalogListsWhatRunsHereAndWhatIsInstalled ) {
 }
 
 TEST( catalogOfTheWin32BuildHasBothPlatforms ) {
-  BuildProfile win32 = { "WIN32", "DOSINSTW", "DOSINST", "0.3.0", true, "DOSInst Store for Windows" };
+  BuildProfile win32 = { "WIN32", "WEDOSW", "WEDOS", "0.3.0", true, "WEDOS Store for Windows", NULL };
   Installer t( win32 );
   t.store.add( "WINONLY/INFO.INI", "VERSION=1\r\nPLATFORM=WIN32\r\n" );
   t.store.add( "HELLO/INFO.INI", "VERSION=1\r\nPLATFORM=DOS\r\n" );
-  t.store.add( "DOSINST/INFO.INI", "VERSION=9\r\n" );
+  t.store.add( "WEDOS/INFO.INI", "VERSION=9\r\n" );
   t.catalog.load();
   CHECK_INT( t.programs.count(), 2 );
 }
@@ -150,16 +152,16 @@ TEST( updateDeletesWhatTheNewVersionHasNot ) {
 
 TEST( selfUpdateKeepsTheConfigAndDefersALockedExe ) {
   Installer t;
-  t.store.add( "DOSINST/INFO.INI", "VERSION=9.9.9\r\n" );
-  t.store.add( "DOSINST/DOSINST.EXE", "new exe" );
-  t.store.add( "DOSINST/DOSINST.CFG", "SERVER=other" );
-  t.fs.lock( "C:\\DOSINST\\DOSINST.EXE" );
-  Program &p = t.install( "DOSINST" );
+  t.store.add( "WEDOS/INFO.INI", "VERSION=9.9.9\r\n" );
+  t.store.add( "WEDOS/WEDOS.EXE", "new exe" );
+  t.store.add( "WEDOS/WEDOS.CFG", "SERVER=other" );
+  t.fs.lock( "C:\\WEDOS\\WEDOS.EXE" );
+  Program &p = t.install( "WEDOS" );
   CHECK( t.installed_ );
   CHECK( t.updater.deferred );
-  CHECK_STR( t.fs.data( "C:\\DOSINST\\DOSINST.CFG" ), "SERVER=x" );
+  CHECK_STR( t.fs.data( "C:\\WEDOS\\WEDOS.CFG" ), "SERVER=x" );
   CHECK_STR( p.local, "9.9.9" );
-  CHECK( !t.fs.exists( "C:\\APPS\\DOSINST" ) );
+  CHECK( !t.fs.exists( "C:\\APPS\\WEDOS" ) );
 }
 
 TEST( installNeedsAnInfoIni ) {
@@ -176,7 +178,26 @@ TEST( installNeedsAnInfoIni ) {
   CHECK( !t.fs.exists( "C:\\APPS\\_DINEW" ) );
 }
 
-TEST( removeDeletesTheFolderButNotDosinst ) {
+TEST( removeFormerDeletesTheDosinstFolder ) {
+  BuildProfile dos = Dos;
+  dos.formerFolder = "DOSINST";
+  Installer t( dos );
+  t.fs.add( "C:\\APPS\\DOSINST\\INFO.INI", "VERSION=0.6.1\r\n" );
+  t.fs.add( "C:\\APPS\\DOSINST\\DOSINST.EXE", "old" );
+  t.remover.removeFormer();
+  CHECK( !t.fs.exists( "C:\\APPS\\DOSINST" ) );
+  t.remover.removeFormer();
+  CHECK_STR( t.error.text(), "" );
+}
+
+TEST( removeFormerLeavesEverythingWithoutAFormerName ) {
+  Installer t;
+  t.fs.add( "C:\\APPS\\DOSINST\\INFO.INI", "VERSION=0.6.1\r\n" );
+  t.remover.removeFormer();
+  CHECK( t.fs.exists( "C:\\APPS\\DOSINST\\INFO.INI" ) );
+}
+
+TEST( removeDeletesTheFolderButNotWedos ) {
   Installer t;
   t.fs.add( "C:\\APPS\\OLD\\INFO.INI", "VERSION=1\r\n" );
   t.fs.add( "C:\\APPS\\OLD\\SUB\\A.TXT", "a" );
@@ -187,7 +208,40 @@ TEST( removeDeletesTheFolderButNotDosinst ) {
   CHECK( !t.fs.exists( "C:\\APPS\\OLD" ) );
   CHECK( !t.remover.remove( p ) );
   CHECK_STR( t.error.text(), "OLD is not installed" );
-  p.setDir( "DOSINST" );
+  p.setDir( "WEDOS" );
   CHECK( !t.remover.remove( p ) );
-  CHECK_STR( t.error.text(), "DOSINST does not remove itself" );
+  CHECK_STR( t.error.text(), "WEDOS does not remove itself" );
+}
+
+TEST( configAdoptsTheDosinstCfgBesideIt ) {
+  FakeFileSystem fs;
+  Error error;
+  fs.add( "C:\\APPS\\DOSINST\\DOSINST.CFG", "SERVER=old.example\r\nDEST=C:\\APPS\r\n" );
+  fs.add( "C:\\APPS\\WEDOS\\WEDOS.EXE", "exe" );
+  IniConfigRepository configs( fs, "C:\\APPS\\WEDOS", "DOSINST", error );
+  Config config;
+  CHECK( configs.load( config ) );
+  CHECK_STR( config.server, "old.example" );
+  CHECK( fs.exists( "C:\\APPS\\WEDOS\\WEDOS.CFG" ) );
+}
+
+TEST( configAdoptsAtTheRootOfTheDrive ) {
+  FakeFileSystem fs;
+  Error error;
+  fs.add( "C:\\DOSINST\\DOSINST.CFG", "SERVER=root.example\r\n" );
+  fs.add( "C:\\WEDOS\\WEDOS.EXE", "exe" );
+  IniConfigRepository configs( fs, "C:\\WEDOS", "DOSINST", error );
+  Config config;
+  CHECK( configs.load( config ) );
+  CHECK_STR( config.server, "root.example" );
+}
+
+TEST( configWithoutEitherFileSaysSo ) {
+  FakeFileSystem fs;
+  Error error;
+  fs.add( "C:\\APPS\\WEDOS\\WEDOS.EXE", "exe" );
+  IniConfigRepository configs( fs, "C:\\APPS\\WEDOS", "DOSINST", error );
+  Config config;
+  CHECK( !configs.load( config ) );
+  CHECK_STR( error.text(), "Cannot read C:\\APPS\\WEDOS\\WEDOS.CFG" );
 }

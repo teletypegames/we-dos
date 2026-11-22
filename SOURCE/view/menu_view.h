@@ -4,8 +4,8 @@
    what they do in the status line.
 */
 
-#ifndef DOSINST_VIEW_MENU_VIEW_H
-#define DOSINST_VIEW_MENU_VIEW_H
+#ifndef WEDOS_VIEW_MENU_VIEW_H
+#define WEDOS_VIEW_MENU_VIEW_H
 
 #include "../lib/core/progress.h"
 

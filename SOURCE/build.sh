@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds ../DOSINST.EXE (DOS) and ../DOSINSTW.EXE (Win32) with Open Watcom v2.
+# Builds ../WEDOS.EXE (DOS) and ../WEDOSW.EXE (Win32) with Open Watcom v2.
 # WATCOM points to the Open Watcom folder (default: ~/.local/opt/watcom).
 # ./build.sh test builds the test versions (scripted keys, see test/run.sh) into build/.
 set -e
@@ -7,12 +7,12 @@ cd "$(dirname "$0")"
 . lib/tools/watcom.sh
 
 OBJ=build
-OUT=../DOSINST.EXE
-OUTW=../DOSINSTW.EXE
+OUT=../WEDOS.EXE
+OUTW=../WEDOSW.EXE
 DEFS=
 if [ "$1" = test ]; then
-  OUT=$OBJ/DOSINST.EXE
-  OUTW=$OBJ/DOSINSTW.EXE
+  OUT=$OBJ/WEDOS.EXE
+  OUTW=$OBJ/WEDOSW.EXE
   DEFS=-dTEST
 fi
 rm -rf "$OBJ"

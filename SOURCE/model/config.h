@@ -1,11 +1,13 @@
 /*
-   DOSINST.CFG next to the executable: the server and where programs go.
+   WEDOS.CFG next to the executable: the server and where programs go.
 */
 
-#ifndef DOSINST_MODEL_CONFIG_H
-#define DOSINST_MODEL_CONFIG_H
+#ifndef WEDOS_MODEL_CONFIG_H
+#define WEDOS_MODEL_CONFIG_H
 
-static const char ConfigFile[] = "DOSINST.CFG";
+static const char ConfigFile[] = "WEDOS.CFG";
+/* The settings file of the former name, adopted when WEDOS.CFG is missing. */
+static const char FormerConfigFile[] = "DOSINST.CFG";
 
 struct Config {
   char server[80];

@@ -3,8 +3,8 @@
    the clock of the transfers.
 */
 
-#ifndef DOSINST_PLATFORM_MTCP_NETWORK_H
-#define DOSINST_PLATFORM_MTCP_NETWORK_H
+#ifndef WEDOS_PLATFORM_MTCP_NETWORK_H
+#define WEDOS_PLATFORM_MTCP_NETWORK_H
 
 #include "../../lib/platform/clock.h"
 #include "../../lib/platform/network.h"

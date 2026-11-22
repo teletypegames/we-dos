@@ -3,8 +3,8 @@
    removes (after a Y), F5 reads the list again, Esc or Q quits.
 */
 
-#ifndef DOSINST_CONTROLLER_MENU_CONTROLLER_H
-#define DOSINST_CONTROLLER_MENU_CONTROLLER_H
+#ifndef WEDOS_CONTROLLER_MENU_CONTROLLER_H
+#define WEDOS_CONTROLLER_MENU_CONTROLLER_H
 
 #include "../lib/ui/list_cursor.h"
 

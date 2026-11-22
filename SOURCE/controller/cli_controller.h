@@ -3,8 +3,8 @@
    code (0 = done, 1 = failed).
 */
 
-#ifndef DOSINST_CONTROLLER_CLI_CONTROLLER_H
-#define DOSINST_CONTROLLER_CLI_CONTROLLER_H
+#ifndef WEDOS_CONTROLLER_CLI_CONTROLLER_H
+#define WEDOS_CONTROLLER_CLI_CONTROLLER_H
 
 class CatalogService;
 class CliView;

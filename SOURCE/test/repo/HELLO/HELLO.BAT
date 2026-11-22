@@ -1,2 +1,2 @@
 @echo off
-echo Hello from DOSINST!
+echo Hello from WEDOS!

@@ -1,10 +1,10 @@
 /*
-   DOSINST without its platform: main_dos.cpp and main_win32.cpp give it the machine,
+   WEDOS without its platform: main_dos.cpp and main_win32.cpp give it the machine,
    this puts the layers together and runs the menu or a command.
 */
 
-#ifndef DOSINST_APP_DOSINST_H
-#define DOSINST_APP_DOSINST_H
+#ifndef WEDOS_APP_WEDOS_H
+#define WEDOS_APP_WEDOS_H
 
 class Clock;
 class FileSystem;
@@ -28,6 +28,6 @@ struct Machine {
   const char *selfDir; /* the folder of the executable */
 };
 
-int runDosinst( Machine &machine, int argc, char *argv[] );
+int runWedos( Machine &machine, int argc, char *argv[] );
 
 #endif

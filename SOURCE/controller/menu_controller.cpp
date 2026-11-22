@@ -100,7 +100,7 @@ void MenuController::install() {
   redraw();
   char msg[120];
   snprintf( msg, sizeof( msg ), "%s %s %s%s", update ? "Updated" : "Installed", p.name, p.version,
-            profile_.isSelf( p.dir ) ? " - restart DOSINST to use it" : "" );
+            profile_.isSelf( p.dir ) ? " - restart WEDOS to use it" : "" );
   view_.showResult( ok, msg, error_ );
 }
 

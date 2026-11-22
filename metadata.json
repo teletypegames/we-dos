@@ -1,33 +1,33 @@
 {
-  "name": "dosinst",
-  "version": "0.6.1",
-  "title": "DOSINST",
+  "name": "we-dos",
+  "version": "0.7.0",
+  "title": "WEDOS",
   "author": "Teletype Games",
-  "desc": "Installs, updates and removes DOS programs from an FTP store (ftp://ftp.teletypegames.org/APPS). DOSINSTW is the same program for Windows 95 and later.",
+  "desc": "Installs, updates and removes DOS programs from an FTP store (ftp://ftp.teletypegames.org/APPS). WEDOSW is the same program for Windows 95 and later.",
   "license": "GPL-3.0",
   "category": "tool",
-  "repo": "https://git.teletypegames.org/dos/dosinst",
+  "repo": "https://git.teletypegames.org/dos/we-dos",
   "dos": {
-    "folder": "DOSINST",
+    "folder": "WEDOS",
     "files": [
-      "DOSINST.EXE",
-      "DOSINST.CFG",
+      "WEDOS.EXE",
+      "WEDOS.CFG",
       "README.md",
       "LICENSE"
     ],
     "settings": [
-      "DOSINST.CFG"
+      "WEDOS.CFG"
     ],
-    "store_name": "DOSInst Store",
-    "store_description": "Installs, updates and removes DOS programs from this store. Installing it here updates DOSINST itself, in its own folder; DOSINST.CFG is kept.",
-    "win32_folder": "DOSINSTW",
+    "store_name": "WEDOS Store",
+    "store_description": "Installs, updates and removes DOS programs from this store; the new name of DOSINST. Installed next to DOSINST it takes DOSINST.CFG over and removes the DOSINST folder. Installing it here updates WEDOS itself, in its own folder; WEDOS.CFG is kept.",
+    "win32_folder": "WEDOSW",
     "win32_files": [
-      "DOSINSTW.EXE",
-      "DOSINST.CFG",
+      "WEDOSW.EXE",
+      "WEDOS.CFG",
       "README.md",
       "LICENSE"
     ],
-    "win32_store_name": "DOSInst Store for Windows",
-    "win32_store_description": "DOSINST for Windows 95 and later. Installing it here updates DOSINSTW itself, in its own folder; DOSINST.CFG is kept."
+    "win32_store_name": "WEDOS Store for Windows",
+    "win32_store_description": "WEDOS for Windows 95 and later; the new name of DOSINSTW. Installed next to DOSINSTW it takes DOSINST.CFG over and removes the DOSINSTW folder. Installing it here updates WEDOSW itself, in its own folder; WEDOS.CFG is kept."
   }
 }

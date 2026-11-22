@@ -1,5 +1,5 @@
-#ifndef DOSINST_REPOSITORY_FTP_PROGRAM_REPOSITORY_H
-#define DOSINST_REPOSITORY_FTP_PROGRAM_REPOSITORY_H
+#ifndef WEDOS_REPOSITORY_FTP_PROGRAM_REPOSITORY_H
+#define WEDOS_REPOSITORY_FTP_PROGRAM_REPOSITORY_H
 
 #include "../remote_program_repository.h"
 #include "../../lib/net/ftp_client.h"

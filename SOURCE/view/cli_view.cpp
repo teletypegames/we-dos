@@ -47,5 +47,5 @@ void CliView::printUsage( const BuildProfile &profile ) {
   printTo( out_, "  %-8s LIST            list the programs\n", me );
   printTo( out_, "  %-8s INSTALL folder  install or update a program\n", me );
   printTo( out_, "  %-8s REMOVE folder   remove an installed program\n\n", me );
-  printTo( out_, "Settings are in DOSINST.CFG next to %s.EXE.\n", me );
+  printTo( out_, "Settings are in WEDOS.CFG next to %s.EXE.\n", me );
 }

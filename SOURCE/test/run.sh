@@ -1,5 +1,5 @@
 #!/bin/sh
-# End-to-end test: serves test/repo over FTP on the host and runs DOSINST in a headless
+# End-to-end test: serves test/repo over FTP on the host and runs WEDOS in a headless
 # DOSBox Staging (NE2000 + mTCP) to list, install, update and remove programs.
 #
 #   PYTHON   python with pyftpdlib (default: python3)
@@ -18,28 +18,28 @@ PORT=${PORT:-2121}
 WORK=$(mktemp -d)
 trap 'kill $SERVER 2>/dev/null; rm -rf "$WORK"' EXIT
 
-# The store is in APPS, as on the live server; DOSINST.CFG has no PATH, so the default.
+# The store is in APPS, as on the live server; WEDOS.CFG has no PATH, so the default.
 mkdir -p "$WORK/ftp"
 cp -R repo "$WORK/ftp/APPS"
 ln -s ftp/APPS "$WORK/repo"
 # HELLO is checked against a FILES.LST, BIGFILE only by the size the server reports.
 sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
-# A Win32 program and the Win32 build of DOSINST: the DOS build lists neither.
-mkdir -p "$WORK/repo/WINONLY" "$WORK/repo/DOSINSTW"
+# A Win32 program and the Win32 build of WEDOS: the DOS build lists neither.
+mkdir -p "$WORK/repo/WINONLY" "$WORK/repo/WEDOSW"
 printf '[program]\r\nname=Windows Only\r\nversion=1.0\r\nplatform=WIN32\r\n' > "$WORK/repo/WINONLY/INFO.INI"
-printf '[program]\r\nname=DOSINSTW\r\nversion=9.9.9\r\nplatform=WIN32\r\n' > "$WORK/repo/DOSINSTW/INFO.INI"
-mkdir -p "$WORK/c/DOSINST" "$WORK/c/MTCP"
-cp ../../DOSINST.EXE "$WORK/c/DOSINST/"
-cp ../build/DOSINST.EXE "$WORK/c/DOSINST/DOSINSTT.EXE"
+printf '[program]\r\nname=WEDOSW\r\nversion=9.9.9\r\nplatform=WIN32\r\n' > "$WORK/repo/WEDOSW/INFO.INI"
+mkdir -p "$WORK/c/WEDOS" "$WORK/c/MTCP"
+cp ../../WEDOS.EXE "$WORK/c/WEDOS/"
+cp ../build/WEDOS.EXE "$WORK/c/WEDOS/WEDOST.EXE"
 cp "$MTCP/NE2000.COM" "$MTCP/DHCP.EXE" "$WORK/c/MTCP/"
 printf 'PACKETINT 0x60\r\n' > "$WORK/c/MTCP/MTCP.CFG"
-printf 'SERVER=10.0.2.2\r\nPORT=%s\r\nDEST=C:\\APPS\r\n' "$PORT" > "$WORK/c/DOSINST/DOSINST.CFG"
+printf 'SERVER=10.0.2.2\r\nPORT=%s\r\nDEST=C:\\APPS\r\n' "$PORT" > "$WORK/c/WEDOS/WEDOS.CFG"
 
 FTP_ROOT="$WORK/ftp" FTP_PORT=$PORT FTP_PASSIVE=60000-60099 "$PYTHON" ftpserver.py > "$WORK/ftp.log" 2>&1 &
 SERVER=$!
 sleep 1
 
-# Runs the DOSINST command lines given as arguments, the output goes to $WORK/c/OUT.TXT.
+# Runs the WEDOS command lines given as arguments, the output goes to $WORK/c/OUT.TXT.
 # With MENUKEYS set, the test build runs the menu with those keys instead, and the
 # screen it saved is turned into text in $WORK/out.txt.
 run_dos() {
@@ -49,9 +49,9 @@ run_dos() {
     printf 'C:\\MTCP\\NE2000.COM 0x60 3 0x300 > NUL\nSET MTCPCFG=C:\\MTCP\\MTCP.CFG\nC:\\MTCP\\DHCP.EXE > NUL\n'
     printf 'ECHO.> C:\\OUT.TXT\n'
     if [ -n "$MENUKEYS" ]; then
-      printf 'SET TESTKEYS=%s\nC:\\DOSINST\\DOSINSTT\n' "$MENUKEYS"
+      printf 'SET TESTKEYS=%s\nC:\\WEDOS\\WEDOST\n' "$MENUKEYS"
     fi
-    for cmd in "$@"; do printf 'C:\\DOSINST\\DOSINST %s >> C:\\OUT.TXT\n' "$cmd"; done
+    for cmd in "$@"; do printf 'C:\\WEDOS\\WEDOS %s >> C:\\OUT.TXT\n' "$cmd"; done
     printf 'exit\n'
   } > "$WORK/test.conf"
   SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy perl -e 'alarm 180; exec @ARGV' \
@@ -80,7 +80,7 @@ echo "--- install"
 run_dos "LIST" "INSTALL HELLO" "INSTALL bigfile" "LIST"
 cat "$WORK/out.txt"
 check '^HELLO +Hello World +1\.0 +- +new' "LIST shows HELLO as new"
-check_not '^(WINONLY|DOSINSTW) ' "LIST hides the Win32 programs"
+check_not '^(WINONLY|WEDOSW) ' "LIST hides the Win32 programs"
 check 'Installed Hello World 1\.0 to C:\\APPS\\HELLO' "INSTALL HELLO"
 check 'Installed Big File Test 2\.1\.0' "INSTALL bigfile (lower case)"
 check '^HELLO +Hello World +1\.0 +1\.0 +installed' "LIST shows HELLO as installed"
@@ -113,7 +113,7 @@ echo "--- bad download"
 cp "$WORK/c/APPS/HELLO/HELLO.BAT" "$WORK/hello.bat.before"
 sed -i.bak 's/^version=1\.1/version=1.2/' "$WORK/repo/HELLO/INFO.INI" && rm "$WORK/repo/HELLO/INFO.INI.bak"
 sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
-printf '@echo off\r\necho Hello from DOSINST, changed after FILES.LST was written\r\n' > "$WORK/repo/HELLO/HELLO.BAT"
+printf '@echo off\r\necho Hello from WEDOS, changed after FILES.LST was written\r\n' > "$WORK/repo/HELLO/HELLO.BAT"
 run_dos "INSTALL HELLO" "LIST"
 cat "$WORK/out.txt"
 check 'Error: HELLO.HELLO\.BAT: (bad checksum|got [0-9]+ bytes)' "a file that does not match FILES.LST stops the install"
@@ -123,27 +123,27 @@ if [ ! -e "$WORK/c/APPS/_DINEW" ]; then echo "ok    the temporary folder is remo
 sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
 
 echo "--- self update"
-mkdir -p "$WORK/repo/DOSINST"
-cp ../../DOSINST.EXE "$WORK/repo/DOSINST/"
+mkdir -p "$WORK/repo/WEDOS"
+cp ../../WEDOS.EXE "$WORK/repo/WEDOS/"
 # A marker at the end, so the replaced executable can be told from the old one.
-printf 'SELFTEST' >> "$WORK/repo/DOSINST/DOSINST.EXE"
-printf '[program]\r\nname=DOSINST\r\ndescription=Self update test\r\nversion=9.9.9\r\n' > "$WORK/repo/DOSINST/INFO.INI"
-printf 'Only in 9.9.9\r\n' > "$WORK/repo/DOSINST/NOTE.TXT"
-printf 'SERVER=example.invalid\r\n' > "$WORK/repo/DOSINST/DOSINST.CFG"
-sh ../../server/mkfiles.sh "$WORK/repo/DOSINST"
-cp "$WORK/c/DOSINST/DOSINST.CFG" "$WORK/dosinst.cfg.before"
+printf 'SELFTEST' >> "$WORK/repo/WEDOS/WEDOS.EXE"
+printf '[program]\r\nname=WEDOS\r\ndescription=Self update test\r\nversion=9.9.9\r\n' > "$WORK/repo/WEDOS/INFO.INI"
+printf 'Only in 9.9.9\r\n' > "$WORK/repo/WEDOS/NOTE.TXT"
+printf 'SERVER=example.invalid\r\n' > "$WORK/repo/WEDOS/WEDOS.CFG"
+sh ../../server/mkfiles.sh "$WORK/repo/WEDOS"
+cp "$WORK/c/WEDOS/WEDOS.CFG" "$WORK/wedos.cfg.before"
 VERSION=$(sed -n 's/^static const char Version\[\] = "\(.*\)";/\1/p' ../app/version.h)
-run_dos "LIST" "INSTALL DOSINST" "LIST" "REMOVE DOSINST"
+run_dos "LIST" "INSTALL WEDOS" "LIST" "REMOVE WEDOS"
 cat "$WORK/out.txt"
-check "^DOSINST +DOSINST +9\.9\.9 +$VERSION +UPDATE" "LIST offers the update of DOSINST itself"
-check 'Installed DOSINST 9\.9\.9 to C:\\DOSINST$' "DOSINST installs into its own folder"
-check '^DOSINST +DOSINST +9\.9\.9 +9\.9\.9 +installed' "LIST shows DOSINST up to date"
-check 'Error: DOSINST does not remove itself' "DOSINST cannot remove itself"
-check_file "$WORK/c/DOSINST/NOTE.TXT" "$WORK/repo/DOSINST/NOTE.TXT" "the new files of DOSINST arrived"
-check_file "$WORK/c/DOSINST/DOSINST.CFG" "$WORK/dosinst.cfg.before" "DOSINST.CFG is kept"
-check_file "$WORK/c/DOSINST/DOSINST.EXE" "$WORK/repo/DOSINST/DOSINST.EXE" "the running DOSINST.EXE was replaced"
-if [ ! -e "$WORK/c/APPS/DOSINST" ]; then echo "ok    nothing went to C:\\APPS\\DOSINST"; else echo "FAIL  nothing went to C:\\APPS\\DOSINST"; FAILED=1; fi
-rm -rf "$WORK/repo/DOSINST"
+check "^WEDOS +WEDOS +9\.9\.9 +$VERSION +UPDATE" "LIST offers the update of WEDOS itself"
+check 'Installed WEDOS 9\.9\.9 to C:\\WEDOS$' "WEDOS installs into its own folder"
+check '^WEDOS +WEDOS +9\.9\.9 +9\.9\.9 +installed' "LIST shows WEDOS up to date"
+check 'Error: WEDOS does not remove itself' "WEDOS cannot remove itself"
+check_file "$WORK/c/WEDOS/NOTE.TXT" "$WORK/repo/WEDOS/NOTE.TXT" "the new files of WEDOS arrived"
+check_file "$WORK/c/WEDOS/WEDOS.CFG" "$WORK/wedos.cfg.before" "WEDOS.CFG is kept"
+check_file "$WORK/c/WEDOS/WEDOS.EXE" "$WORK/repo/WEDOS/WEDOS.EXE" "the running WEDOS.EXE was replaced"
+if [ ! -e "$WORK/c/APPS/WEDOS" ]; then echo "ok    nothing went to C:\\APPS\\WEDOS"; else echo "FAIL  nothing went to C:\\APPS\\WEDOS"; FAILED=1; fi
+rm -rf "$WORK/repo/WEDOS"
 
 echo "--- local only"
 rm -rf "$WORK/repo/HELLO"

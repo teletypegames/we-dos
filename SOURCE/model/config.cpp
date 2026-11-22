@@ -7,7 +7,7 @@
 Config::Config() : port( 21 ) {
   server[0] = 0;
   strcpy( user, "anonymous" );
-  strcpy( password, "dosinst@" );
+  strcpy( password, "wedos@" );
   strcpy( root, "/APPS" );
   strcpy( dest, "C:\\APPS" );
 }

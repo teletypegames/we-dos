@@ -3,8 +3,8 @@
    block of its own: 200 of them do not fit in one 64 KB segment.
 */
 
-#ifndef DOSINST_MODEL_PROGRAM_LIST_H
-#define DOSINST_MODEL_PROGRAM_LIST_H
+#ifndef WEDOS_MODEL_PROGRAM_LIST_H
+#define WEDOS_MODEL_PROGRAM_LIST_H
 
 #include "program.h"
 

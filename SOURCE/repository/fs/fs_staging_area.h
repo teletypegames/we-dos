@@ -1,5 +1,5 @@
-#ifndef DOSINST_REPOSITORY_FS_STAGING_AREA_H
-#define DOSINST_REPOSITORY_FS_STAGING_AREA_H
+#ifndef WEDOS_REPOSITORY_FS_STAGING_AREA_H
+#define WEDOS_REPOSITORY_FS_STAGING_AREA_H
 
 #include "../staging_area.h"
 #include "../../lib/net/file_sink.h"

@@ -1,12 +1,16 @@
-DOSINST – installs, updates and removes DOS programs from an FTP server.
+WEDOS – installs, updates and removes DOS programs from an FTP server.
 
-**Install on DOS:** unzip `DOSINST-<version>.zip` to the DOS drive (for example `C:\DOSINST`), set the server and the target folder in `DOSINST.CFG` (by default `ftp.teletypegames.org` and `C:\APPS`), and start it with `DOSINST`. It needs a packet driver and mTCP's `DHCP.EXE` (see `README.md`).
+**Install on DOS:** unzip `WEDOS-<version>.zip` to the DOS drive (for example `C:\WEDOS`), set the server and the target folder in `WEDOS.CFG` (by default `ftp.teletypegames.org` and `C:\APPS`), and start it with `WEDOS`. It needs a packet driver and mTCP's `DHCP.EXE` (see `README.md`).
 
-**Install on Windows 95 and later:** unzip `DOSINSTW-<version>.zip` (for example to `C:\DOSINSTW`) and start `DOSINSTW.EXE`; it uses Windows' own TCP/IP.
+**Install on Windows 95 and later:** unzip `WEDOSW-<version>.zip` (for example to `C:\WEDOSW`) and start `WEDOSW.EXE`; it uses Windows' own TCP/IP.
 
 Both update themselves from the store once installed.
 
-**New in 0.6.1:**
+**New in 0.7.0:**
+
+- DOSINST is WEDOS now (`WEDOS.EXE`, `WEDOSW.EXE`, `WEDOS.CFG`, the store folders `WEDOS` and `WEDOSW`). On a machine with DOSINST: install `WEDOS` from DOSINST's list; started without a `WEDOS.CFG`, it copies `DOSINST.CFG` from the `DOSINST` folder beside it, and removes that folder
+
+**0.6.1:**
 
 - No change in the program: the first release published by the pipeline the WarpEngine of teletypegames.org generates. Besides the Gitea release and the FTP store, it is in the Teletype Games catalog too, with every earlier version
 

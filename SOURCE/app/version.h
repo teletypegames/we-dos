@@ -1,6 +1,6 @@
-#ifndef DOSINST_APP_VERSION_H
-#define DOSINST_APP_VERSION_H
+#ifndef WEDOS_APP_VERSION_H
+#define WEDOS_APP_VERSION_H
 
-static const char Version[] = "0.6.1";
+static const char Version[] = "0.7.0";
 
 #endif

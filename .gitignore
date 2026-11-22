@@ -1,12 +1,12 @@
-/DOSINST.EXE
-/DOSINSTW.EXE
+/WEDOS.EXE
+/WEDOSW.EXE
 programs/
 .env
 SOURCE/build/
 .DS_Store
 dist/
 /.release-assets
-# Written when this checkout is also the installed DOSINST (C:\DOSINST in DOSBox)
+# Written when this checkout is also the installed WEDOS (C:\WEDOS in DOSBox)
 /INFO.INI
 /INSTALL.LST
 /*.NEW

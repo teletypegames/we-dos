@@ -18,7 +18,7 @@ from pyftpdlib.servers import FTPServer
 
 
 class PassiveOnlyHandler(FTPHandler):
-    banner = "DOSINST test server ready."
+    banner = "WEDOS test server ready."
 
     def ftp_PORT(self, line):
         self.respond("502 Active mode is disabled, use PASV.")

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Write FOLDER/FILES.LST for DOSINST: one line per file, "crc32 size path" (CRC32 as in
-# zip/gzip, in hex; the path relative to FOLDER with '/'). DOSINST checks every download
+# Write FOLDER/FILES.LST for WEDOS: one line per file, "crc32 size path" (CRC32 as in
+# zip/gzip, in hex; the path relative to FOLDER with '/'). WEDOS checks every download
 # against it. Run it whenever the folder changes:
 #
 #   server/mkfiles.sh programs/GMENU

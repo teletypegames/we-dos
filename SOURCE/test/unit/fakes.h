@@ -1,9 +1,9 @@
 /*
-   Test doubles of DOSINST's ports: the store, the self updater, the progress.
+   Test doubles of WEDOS's ports: the store, the self updater, the progress.
 */
 
-#ifndef DOSINST_TEST_FAKES_H
-#define DOSINST_TEST_FAKES_H
+#ifndef WEDOS_TEST_FAKES_H
+#define WEDOS_TEST_FAKES_H
 
 #include "../../lib/core/progress.h"
 #include "../../platform/self_updater.h"

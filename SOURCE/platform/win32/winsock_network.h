@@ -2,8 +2,8 @@
    TCP/IP on Win32: Winsock 1.1 (Windows 95 and later), non-blocking sockets.
 */
 
-#ifndef DOSINST_PLATFORM_WINSOCK_NETWORK_H
-#define DOSINST_PLATFORM_WINSOCK_NETWORK_H
+#ifndef WEDOS_PLATFORM_WINSOCK_NETWORK_H
+#define WEDOS_PLATFORM_WINSOCK_NETWORK_H
 
 #include <windows.h>
 #include <winsock.h>

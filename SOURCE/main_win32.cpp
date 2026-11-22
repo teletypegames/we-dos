@@ -1,12 +1,12 @@
 /*
-   DOSINSTW.EXE: the Win32 machine (Winsock, a console of its own). The test build
+   WEDOSW.EXE: the Win32 machine (Winsock, a console of its own). The test build
    (build.sh test) takes the menu's keys from TESTKEYS and saves the screen to SCREEN.BIN
    when they run out.
 */
 
 #include <stdlib.h>
 
-#include "app/dosinst.h"
+#include "app/wedos.h"
 #include "app/version.h"
 #include "lib/platform/win32/console_keyboard.h"
 #include "lib/platform/win32/console_screen.h"
@@ -21,7 +21,9 @@
 #include "platform/exe_dir.h"
 #include "platform/win32/winsock_network.h"
 
-static const BuildProfile Profile = { "WIN32", "DOSINSTW", "DOSINST", Version, true, "DOSInst Store for Windows" };
+static const BuildProfile Profile = {
+  "WIN32", "WEDOSW", "WEDOS", Version, true, "WEDOS Store for Windows", "DOSINSTW"
+};
 
 class DumpAndEsc : public ScriptEnd {
 public:
@@ -52,5 +54,5 @@ int main( int argc, char *argv[] ) {
   static char selfDir[128];
   exeDir( argv[0], selfDir, sizeof( selfDir ) );
   Machine machine = { network, clock, fs, screen, keyboard, updater, out, Profile, selfDir };
-  return runDosinst( machine, argc, argv );
+  return runWedos( machine, argc, argv );
 }

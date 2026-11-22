@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "dosinst.h"
+#include "wedos.h"
 #include "../controller/cli_controller.h"
 #include "../controller/menu_controller.h"
 #include "../lib/core/error.h"
@@ -47,9 +47,9 @@ static Command commandOf( int argc, char *argv[] ) {
   return CommandUsage;
 }
 
-/* DOSINST put together: the members are built in this order. */
-struct Dosinst {
-  Dosinst( Machine &m, Progress &progress );
+/* WEDOS put together: the members are built in this order. */
+struct Wedos {
+  Wedos( Machine &m, Progress &progress );
 
   Error error;
   Config config;
@@ -62,7 +62,7 @@ struct Dosinst {
   RemoveService remover;
 };
 
-Dosinst::Dosinst( Machine &m, Progress &progress )
+Wedos::Wedos( Machine &m, Progress &progress )
   : remote( m.network, m.clock, config, progress, error ), installed( m.fs, config.dest, m.selfDir, m.profile, error ),
     staging( m.fs, error ), catalog( remote, installed, m.profile, programs, error ),
     installer( remote, installed, staging, m.updater, catalog, m.profile, progress, error ),
@@ -78,7 +78,7 @@ public:
   Progress *target;
 };
 
-static int runCommand( Machine &m, Dosinst &app, Command command, char *argv[] ) {
+static int runCommand( Machine &m, Wedos &app, Command command, char *argv[] ) {
   CliView cliView( m.out );
   CliController cli( app.catalog, app.installer, app.remover, app.programs, cliView, m.profile, app.error );
   if ( command == CommandUsage ) return cli.usage( 1 );
@@ -87,7 +87,7 @@ static int runCommand( Machine &m, Dosinst &app, Command command, char *argv[] )
   return cli.remove( argv[2] );
 }
 
-static void runMenu( Machine &m, Dosinst &app, ProgressRelay &relay ) {
+static void runMenu( Machine &m, Wedos &app, ProgressRelay &relay ) {
   Canvas canvas( m.screen );
   MenuView view( canvas, app.config, m.profile );
   NetworkIdle idle( m.network );
@@ -98,7 +98,15 @@ static void runMenu( Machine &m, Dosinst &app, ProgressRelay &relay ) {
   relay.target = NULL;
 }
 
-int runDosinst( Machine &m, int argc, char *argv[] ) {
+/* WEDOS started from DEST\DOSINST does not delete its own folder. */
+static bool runsFromFormerFolder( Machine &m, const Config &config ) {
+  if ( m.profile.formerFolder == NULL ) return false;
+  char former[160];
+  joinLocal( former, config.dest, m.profile.formerFolder );
+  return cmpi( former, m.selfDir ) == 0;
+}
+
+int runWedos( Machine &m, int argc, char *argv[] ) {
   if ( m.updater.completePending( argc, argv ) ) return 0;
   CliView cliView( m.out );
   if ( argc > 1 && isHelp( argv[1] ) ) {
@@ -106,15 +114,16 @@ int runDosinst( Machine &m, int argc, char *argv[] ) {
     return 0;
   }
   ProgressRelay relay;
-  Dosinst *app = new Dosinst( m, relay );
+  Wedos *app = new Wedos( m, relay );
   if ( app == NULL ) {
     cliView.printMessage( "Not enough memory" );
     return 1;
   }
   int rc = 1;
-  IniConfigRepository configs( m.fs, m.selfDir, app->error );
+  IniConfigRepository configs( m.fs, m.selfDir, m.profile.formerFolder, app->error );
   if ( !configs.load( app->config ) ) cliView.printMessage( app->error.text() );
   else {
+    if ( !runsFromFormerFolder( m, app->config ) ) app->remover.removeFormer();
     Command command = commandOf( argc, argv );
     relay.target = &cliView;
     if ( command == CommandMenu ) {

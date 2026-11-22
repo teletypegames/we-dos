@@ -1,12 +1,12 @@
 /*
-   DOSINST.EXE: the DOS machine (mTCP, video memory, BIOS keyboard). The test build
+   WEDOS.EXE: the DOS machine (mTCP, video memory, BIOS keyboard). The test build
    (build.sh test) takes the menu's keys from TESTKEYS and saves the screen to SCREEN.BIN
    when they run out.
 */
 
 #include <stdlib.h>
 
-#include "app/dosinst.h"
+#include "app/wedos.h"
 #include "app/version.h"
 #include "lib/platform/dos/bios_keyboard.h"
 #include "lib/platform/dos/dos_file_system.h"
@@ -20,7 +20,7 @@
 #include "platform/exe_dir.h"
 #include "platform/dos/mtcp_network.h"
 
-static const BuildProfile Profile = { "DOS", "DOSINST", "DOSINSTW", Version, false, "DOSInst Store" };
+static const BuildProfile Profile = { "DOS", "WEDOS", "WEDOSW", Version, false, "WEDOS Store", "DOSINST" };
 
 class DumpAndEsc : public ScriptEnd {
 public:
@@ -51,5 +51,5 @@ int main( int argc, char *argv[] ) {
   static char selfDir[128];
   exeDir( argv[0], selfDir, sizeof( selfDir ) );
   Machine machine = { network, clock, fs, screen, keyboard, updater, out, Profile, selfDir };
-  return runDosinst( machine, argc, argv );
+  return runWedos( machine, argc, argv );
 }

@@ -3,8 +3,8 @@
    size, the path inside the program's folder).
 */
 
-#ifndef DOSINST_MODEL_MANIFEST_H
-#define DOSINST_MODEL_MANIFEST_H
+#ifndef WEDOS_MODEL_MANIFEST_H
+#define WEDOS_MODEL_MANIFEST_H
 
 #include <stdint.h>
 

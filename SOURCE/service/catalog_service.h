@@ -3,8 +3,8 @@
    and the programs installed in DEST that the store no longer has.
 */
 
-#ifndef DOSINST_SERVICE_CATALOG_SERVICE_H
-#define DOSINST_SERVICE_CATALOG_SERVICE_H
+#ifndef WEDOS_SERVICE_CATALOG_SERVICE_H
+#define WEDOS_SERVICE_CATALOG_SERVICE_H
 
 class Error;
 class InstalledProgramRepository;

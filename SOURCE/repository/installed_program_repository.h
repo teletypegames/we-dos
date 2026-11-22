@@ -1,10 +1,10 @@
 /*
-   The installed programs: DEST\<folder>, and DOSINST's own folder for DOSINST itself.
+   The installed programs: DEST\<folder>, and WEDOS's own folder for WEDOS itself.
    Failures go into the Error.
 */
 
-#ifndef DOSINST_REPOSITORY_INSTALLED_PROGRAM_REPOSITORY_H
-#define DOSINST_REPOSITORY_INSTALLED_PROGRAM_REPOSITORY_H
+#ifndef WEDOS_REPOSITORY_INSTALLED_PROGRAM_REPOSITORY_H
+#define WEDOS_REPOSITORY_INSTALLED_PROGRAM_REPOSITORY_H
 
 class NameList;
 

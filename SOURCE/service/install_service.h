@@ -2,12 +2,12 @@
    Installs or updates a program: downloads its folder into the staging area and checks
    every file (CRC-32 and size from FILES.LST, or the size the server tells), and only
    then moves the files into place, INFO.INI last. The files of the old INSTALL.LST that
-   the new one does not have are deleted; everything else in the folder stays. DOSINST's
-   own folder in the store updates DOSINST itself, without its DOSINST.CFG.
+   the new one does not have are deleted; everything else in the folder stays. WEDOS's
+   own folder in the store updates WEDOS itself, without its WEDOS.CFG.
 */
 
-#ifndef DOSINST_SERVICE_INSTALL_SERVICE_H
-#define DOSINST_SERVICE_INSTALL_SERVICE_H
+#ifndef WEDOS_SERVICE_INSTALL_SERVICE_H
+#define WEDOS_SERVICE_INSTALL_SERVICE_H
 
 #include <stdint.h>
 
