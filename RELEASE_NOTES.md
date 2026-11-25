@@ -6,7 +6,11 @@ WEDOS – installs, updates and removes DOS programs from an FTP server.
 
 Both update themselves from the store once installed.
 
-**New in 0.7.0:**
+**New in 0.7.1:**
+
+- The release has its source documentation in the catalog (Doxygen, opened with Open on the catalog page); the program itself did not change
+
+**0.7.0:**
 
 - DOSINST is WEDOS now (`WEDOS.EXE`, `WEDOSW.EXE`, `WEDOS.CFG`, the store folders `WEDOS` and `WEDOSW`). On a machine with DOSINST: install `WEDOS` from DOSINST's list; started without a `WEDOS.CFG`, it copies `DOSINST.CFG` from the `DOSINST` folder beside it, and removes that folder
 
