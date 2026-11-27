@@ -19,6 +19,11 @@ public:
   virtual void listInstalled( NameList &names, int max ) = 0;
   /* The installed INSTALL.LST, terminated. */
   virtual bool readInstallList( const char *dir, char *buf, unsigned size ) = 0;
+  /* The beginning of the folder's METADATA.INI (at most size - 1 bytes), terminated; false
+     when there is none. */
+  virtual bool readGameMetadata( const char *dir, char *buf, unsigned size ) = 0;
+  /* A new METADATA.INI in the program's folder. */
+  virtual bool writeGameMetadata( const char *dir, const char *text, unsigned length ) = 0;
   /* A file of the program, and the folders this leaves empty. */
   virtual void removeFile( const char *dir, const char *rel ) = 0;
   /* The program's folder with everything in it. */

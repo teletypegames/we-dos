@@ -109,6 +109,50 @@ TEST( installCopiesTheFolderAndListsItsFiles ) {
   CHECK_INT( t.fs.openCount(), 0 );
 }
 
+TEST( installWritesAMetadataIniForGmenu ) {
+  Installer t;
+  addHello( t.store, "NAME=Hello\r\nDESCRIPTION=Says hello\r\nVERSION=1.0\r\nGENRE=Tool\r\nYEAR=2026\r\n" );
+  t.install( "HELLO" );
+  CHECK( t.installed_ );
+  CHECK_STR( t.fs.data( "C:\\APPS\\HELLO\\METADATA.INI" ),
+             "; Written by WEDOS from INFO.INI\r\n[GAME]\r\nNAME=Hello\r\n"
+             "GENRE=Tool\r\nYEAR=2026\r\nDESCRIPTION=Says hello\r\n" );
+  CHECK_STR( t.fs.data( "C:\\APPS\\HELLO\\INSTALL.LST" ), "INFO.INI\r\nHELLO.BAT\r\nDATA\\README.TXT\r\n" );
+}
+
+TEST( updateRewritesItsOwnMetadataIniAndRemoveDeletesIt ) {
+  Installer t;
+  addHello( t.store, "NAME=Hello\r\nVERSION=2\r\nYEAR=2026\r\n" );
+  t.fs.add( "C:\\APPS\\HELLO\\INFO.INI", "NAME=Hello\r\nVERSION=1\r\n" );
+  t.fs.add( "C:\\APPS\\HELLO\\INSTALL.LST", "INFO.INI\r\nHELLO.BAT\r\nOLD.TXT\r\n" );
+  t.fs.add( "C:\\APPS\\HELLO\\METADATA.INI", "; Written by WEDOS from INFO.INI\r\n[GAME]\r\nNAME=Hello\r\n" );
+  Program &p = t.install( "HELLO" );
+  CHECK( t.installed_ );
+  CHECK_STR( t.fs.data( "C:\\APPS\\HELLO\\METADATA.INI" ),
+             "; Written by WEDOS from INFO.INI\r\n[GAME]\r\nNAME=Hello\r\nYEAR=2026\r\n" );
+  CHECK( t.remover.remove( p ) );
+  CHECK( !t.fs.exists( "C:\\APPS\\HELLO" ) );
+}
+
+TEST( installKeepsAMetadataIniWedosDidNotWrite ) {
+  Installer t;
+  addHello( t.store, "NAME=Hello\r\nVERSION=2\r\nGENRE=Tool\r\n" );
+  t.fs.add( "C:\\APPS\\HELLO\\INFO.INI", "VERSION=1\r\n" );
+  t.fs.add( "C:\\APPS\\HELLO\\METADATA.INI", "[GAME]\r\nNAME=My Hello\r\n" );
+  t.install( "HELLO" );
+  CHECK( t.installed_ );
+  CHECK_STR( t.fs.data( "C:\\APPS\\HELLO\\METADATA.INI" ), "[GAME]\r\nNAME=My Hello\r\n" );
+}
+
+TEST( installKeepsTheMetadataIniOfTheStoreFolder ) {
+  Installer t;
+  addHello( t.store, "NAME=Hello\r\nVERSION=1\r\n" );
+  t.store.add( "HELLO/METADATA.INI", "[GAME]\r\nNAME=Shipped\r\nRUN=HELLO.BAT\r\n" );
+  t.install( "HELLO" );
+  CHECK( t.installed_ );
+  CHECK_STR( t.fs.data( "C:\\APPS\\HELLO\\METADATA.INI" ), "[GAME]\r\nNAME=Shipped\r\nRUN=HELLO.BAT\r\n" );
+}
+
 TEST( installChecksTheSizeOfFilesMissingFromTheManifest ) {
   Installer t;
   addHello( t.store, "VERSION=1.0\r\n" );
@@ -162,6 +206,7 @@ TEST( selfUpdateKeepsTheConfigAndDefersALockedExe ) {
   CHECK_STR( t.fs.data( "C:\\WEDOS\\WEDOS.CFG" ), "SERVER=x" );
   CHECK_STR( p.local, "9.9.9" );
   CHECK( !t.fs.exists( "C:\\APPS\\WEDOS" ) );
+  CHECK( !t.fs.exists( "C:\\WEDOS\\METADATA.INI" ) );
 }
 
 TEST( installNeedsAnInfoIni ) {

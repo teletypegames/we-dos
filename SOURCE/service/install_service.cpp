@@ -11,6 +11,7 @@
 #include "../lib/net/file_sink.h"
 #include "../model/build_profile.h"
 #include "../model/config.h"
+#include "../model/game_metadata.h"
 #include "../model/install_list.h"
 #include "../model/manifest.h"
 #include "../model/program.h"
@@ -53,6 +54,7 @@ bool InstallService::install( Program &program ) {
   }
   reportf( progress_, "Installing %s", dir_ );
   ok = replace();
+  if ( ok && !profile_.isSelf( dir_ ) ) ok = writeGameMetadata();
   catalog_.refreshInstalled( program );
   return ok;
 }
@@ -170,6 +172,24 @@ bool InstallService::replace() {
   free( oldList );
   free( newList );
   if ( ok ) staging_.discard();
+  return ok;
+}
+
+bool InstallService::writeGameMetadata() {
+  enum { InfoSize = 1024, MarkSize = sizeof( GameMetadataMark ) + 4 };
+  char *buf = (char *)malloc( InfoSize + GameMetadata::Size + MarkSize );
+  if ( buf == NULL ) {
+    error_.set( "Not enough memory" );
+    return false;
+  }
+  char *info = buf, *text = buf + InfoSize, *current = text + GameMetadata::Size;
+  bool ok = true;
+  bool exists = installed_.readGameMetadata( dir_, current, MarkSize );
+  if ( GameMetadata::isReplaceable( exists ? current : NULL ) && installed_.readInfo( dir_, info, InfoSize ) ) {
+    unsigned length = GameMetadata::fromInfo( info, text );
+    ok = installed_.writeGameMetadata( dir_, text, length );
+  }
+  free( buf );
   return ok;
 }
 

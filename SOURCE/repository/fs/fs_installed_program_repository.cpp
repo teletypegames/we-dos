@@ -6,6 +6,7 @@
 #include "../../lib/core/str.h"
 #include "../../lib/platform/file_system.h"
 #include "../../model/build_profile.h"
+#include "../../model/game_metadata.h"
 #include "../../model/install_list.h"
 #include "../../model/program.h"
 
@@ -38,6 +39,20 @@ bool FsInstalledProgramRepository::readInfo( const char *dir, char *buf, unsigne
 
 bool FsInstalledProgramRepository::readInstallList( const char *dir, char *buf, unsigned size ) {
   return readFrom( dir, InstallListFile, buf, size );
+}
+
+bool FsInstalledProgramRepository::readGameMetadata( const char *dir, char *buf, unsigned size ) {
+  return readFrom( dir, GameMetadataFile, buf, size );
+}
+
+bool FsInstalledProgramRepository::writeGameMetadata( const char *dir, const char *text, unsigned length ) {
+  char path[160];
+  locate( dir, path );
+  joinLocal( path, path, GameMetadataFile );
+  fs_.makeWritable( path );
+  if ( writeFile( fs_, path, text, length ) ) return true;
+  error_.set( "Cannot write %s", path );
+  return false;
 }
 
 class InstalledFolders : public DirVisitor {

@@ -89,9 +89,15 @@ check_file "$WORK/c/APPS/HELLO/INFO.INI" repo/HELLO/INFO.INI "INFO.INI copied"
 check_file "$WORK/c/APPS/BIGFILE/RANDOM.BIN" repo/BIGFILE/RANDOM.BIN "binary file is byte exact"
 if grep -q 'DATA.README.TXT' "$WORK/c/APPS/HELLO/INSTALL.LST"; then echo "ok    INSTALL.LST lists the installed files"; else echo "FAIL  INSTALL.LST lists the installed files"; FAILED=1; fi
 if [ ! -e "$WORK/c/APPS/HELLO/FILES.LST" ] && [ ! -e "$WORK/c/APPS/_DINEW" ]; then echo "ok    no FILES.LST copied, no temporary folder left"; else echo "FAIL  no FILES.LST copied, no temporary folder left"; FAILED=1; fi
+printf '; Written by WEDOS from INFO.INI\r\n[GAME]\r\nNAME=Hello World\r\nGENRE=Tool\r\nYEAR=2026\r\nDESCRIPTION=%s\r\n' \
+  "$(sed -n 's/^description=//p' repo/HELLO/INFO.INI | tr -d '\r')" > "$WORK/metadata.ini"
+check_file "$WORK/c/APPS/HELLO/METADATA.INI" "$WORK/metadata.ini" "METADATA.INI for GMENU written from INFO.INI"
+printf '; Written by WEDOS from INFO.INI\r\n[GAME]\r\nNAME=Big File Test\r\nDESCRIPTION=%s\r\n' \
+  "$(sed -n 's/^description=//p' repo/BIGFILE/INFO.INI | tr -d '\r')" > "$WORK/metadata.ini"
+check_file "$WORK/c/APPS/BIGFILE/METADATA.INI" "$WORK/metadata.ini" "METADATA.INI without genre and year"
 
 echo "--- update and remove"
-sed -i.bak 's/^version=1\.0/version=1.1/' "$WORK/repo/HELLO/INFO.INI" && rm "$WORK/repo/HELLO/INFO.INI.bak"
+sed -i.bak -e 's/^version=1\.0/version=1.1/' -e 's/^genre=Tool/genre=Demo/' "$WORK/repo/HELLO/INFO.INI" && rm "$WORK/repo/HELLO/INFO.INI.bak"
 printf 'New in 1.1\r\n' > "$WORK/repo/HELLO/NEW.TXT"
 rm -rf "$WORK/repo/HELLO/DATA"
 sh ../../server/mkfiles.sh "$WORK/repo/HELLO"
@@ -108,6 +114,8 @@ check '^BIGFILE +Big File Test +2\.1\.0 +- +new' "LIST shows BIGFILE as new agai
 if [ -e "$WORK/c/APPS/BIGFILE" ]; then echo "FAIL  BIGFILE folder deleted"; FAILED=1; else echo "ok    BIGFILE folder deleted"; fi
 if [ ! -e "$WORK/c/APPS/HELLO/DATA" ]; then echo "ok    update deleted the files the new version has not"; else echo "FAIL  update deleted the files the new version has not"; FAILED=1; fi
 if [ -e "$WORK/c/APPS/HELLO/SAVE.DAT" ]; then echo "ok    update kept the user's own file"; else echo "FAIL  update kept the user's own file"; FAILED=1; fi
+if grep -q '^GENRE=Demo' "$WORK/c/APPS/HELLO/METADATA.INI"; then echo "ok    update rewrote WEDOS's METADATA.INI"; else echo "FAIL  update rewrote WEDOS's METADATA.INI"; FAILED=1; fi
+if grep -q -i 'METADATA' "$WORK/c/APPS/HELLO/INSTALL.LST"; then echo "FAIL  METADATA.INI is not in INSTALL.LST"; FAILED=1; else echo "ok    METADATA.INI is not in INSTALL.LST"; fi
 
 echo "--- bad download"
 cp "$WORK/c/APPS/HELLO/HELLO.BAT" "$WORK/hello.bat.before"
@@ -143,6 +151,7 @@ check_file "$WORK/c/WEDOS/NOTE.TXT" "$WORK/repo/WEDOS/NOTE.TXT" "the new files o
 check_file "$WORK/c/WEDOS/WEDOS.CFG" "$WORK/wedos.cfg.before" "WEDOS.CFG is kept"
 check_file "$WORK/c/WEDOS/WEDOS.EXE" "$WORK/repo/WEDOS/WEDOS.EXE" "the running WEDOS.EXE was replaced"
 if [ ! -e "$WORK/c/APPS/WEDOS" ]; then echo "ok    nothing went to C:\\APPS\\WEDOS"; else echo "FAIL  nothing went to C:\\APPS\\WEDOS"; FAILED=1; fi
+if [ ! -e "$WORK/c/WEDOS/METADATA.INI" ]; then echo "ok    no METADATA.INI beside WEDOS itself"; else echo "FAIL  no METADATA.INI beside WEDOS itself"; FAILED=1; fi
 rm -rf "$WORK/repo/WEDOS"
 
 echo "--- local only"

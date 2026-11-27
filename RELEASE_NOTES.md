@@ -6,7 +6,11 @@ WEDOS – installs, updates and removes DOS programs from an FTP server.
 
 Both update themselves from the store once installed.
 
-**New in 0.7.1:**
+**New in 0.8.0:**
+
+- WEDOS writes a GMENU `METADATA.INI` into every program it installs or updates, from the program's `INFO.INI` (name, genre, year, description), so GMENU lists the installed programs with their data; a `METADATA.INI` WEDOS did not write is kept
+
+**0.7.1:**
 
 - The release has its source documentation in the catalog (Doxygen, opened with Open on the catalog page); the program itself did not change
 

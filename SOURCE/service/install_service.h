@@ -3,7 +3,9 @@
    every file (CRC-32 and size from FILES.LST, or the size the server tells), and only
    then moves the files into place, INFO.INI last. The files of the old INSTALL.LST that
    the new one does not have are deleted; everything else in the folder stays. WEDOS's
-   own folder in the store updates WEDOS itself, without its WEDOS.CFG.
+   own folder in the store updates WEDOS itself, without its WEDOS.CFG. Every other folder
+   gets a METADATA.INI from its INFO.INI for GMENU, unless it has one WEDOS did not write
+   (see model/game_metadata.h).
 */
 
 #ifndef WEDOS_SERVICE_INSTALL_SERVICE_H
@@ -42,6 +44,7 @@ private:
   bool expectedSize( const char *rel, uint32_t &crc, uint32_t &size, bool &haveCrc, bool &haveSize );
   bool isSkipped( const char *name, int depth ) const;
   bool replace();
+  bool writeGameMetadata();
   void removeStale( const char *oldList, const char *newList );
   bool replaceLater( const char *from, const char *to );
 

@@ -16,6 +16,8 @@ public:
   bool readInfo( const char *dir, char *buf, unsigned size );
   void listInstalled( NameList &names, int max );
   bool readInstallList( const char *dir, char *buf, unsigned size );
+  bool readGameMetadata( const char *dir, char *buf, unsigned size );
+  bool writeGameMetadata( const char *dir, const char *text, unsigned length );
   void removeFile( const char *dir, const char *rel );
   bool remove( const char *dir );
 

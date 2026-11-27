@@ -13,7 +13,7 @@ There are two builds of the same source: `WEDOS.EXE` for DOS (mTCP over a packet
 ```
 /APPS/                (PATH in WEDOS.CFG)
   HELLO/
-    INFO.INI          <- name, description, version
+    INFO.INI          <- name, description, version, genre, year
     FILES.LST         <- optional: CRC32 and size of every file (server/mkfiles.sh)
     HELLO.EXE
     DATA/LEVEL1.DAT   <- subfolders are copied too
@@ -28,9 +28,12 @@ name=Hello World
 description=The description, in one line.
 version=1.0
 platform=DOS
+genre=Tool
+year=2026
 ```
 
 - Folders without an `INFO.INI` are skipped.
+- `genre` and `year` are optional; WEDOS passes them on to GMENU (see below).
 - `platform` is optional: `DOS` or `WIN32`. WEDOS.EXE does not list `WIN32` programs; WEDOSW lists both, since Windows runs DOS programs too.
 - File and folder names must be DOS 8.3 names (`HELLO.EXE`, not `hello-world.exe`). WEDOS stops with an error when it finds another name.
 - `FILES.LST` (`crc32 size path` per line) lets WEDOS check every download. `server/mkfiles.sh FOLDER` writes it; run it whenever the folder changes. Without it, WEDOS checks only the size, with the FTP `SIZE` command.
@@ -40,6 +43,7 @@ platform=DOS
 
 - **Install**: the folder is first downloaded to `_DINEW` next to the target folder and every file is checked (CRC32 and size from `FILES.LST`, or the size). Only when all of it arrived intact are the files moved to `DEST\<folder>`, `INFO.INI` last. A broken or interrupted download leaves the installed program as it was.
 - **Update**: if the installed `INFO.INI` has a different version than the server's, the program is shown as `UPDATE`. Installing again replaces its files. `INSTALL.LST` in the program's folder lists what WEDOS installed, so an update deletes the files the new version no longer has; files that exist only locally (saves, settings) are kept.
+- **METADATA.INI for GMENU**: after an install or update WEDOS writes a [GMENU](https://git.teletypegames.org/dos/gmenu) `METADATA.INI` into the program's folder from its `INFO.INI` (`NAME`, `GENRE`, `YEAR`, `DESCRIPTION`; a missing key is left out), so pointing GMENU at `DEST` lists the installed programs with their data. Its first line is `; Written by WEDOS from INFO.INI`; a `METADATA.INI` without that line (written by hand, edited in GMEDIT, or shipped in the program's folder) is never overwritten. It is not in `INSTALL.LST`, and removing the program deletes it with the folder. WEDOS's own folder gets none.
 - **WEDOS itself**: the store's `WEDOS` folder is the DOS build and `WEDOSW` the Win32 build; each build lists only its own. It is installed into the folder of the running executable (not `DEST`), so WEDOS shows and installs its own updates; `WEDOS.CFG` is never overwritten, and WEDOS does not remove itself. Start it again after an update. Windows does not let a running program be overwritten, so WEDOSW moves the new executable in as `WEDOSW.NEW`; when WEDOSW exits, `WEDOSW.NEW /REPLACE` waits for it and copies itself over `WEDOSW.EXE`, and the next start deletes `WEDOSW.NEW`.
 - **Remove**: deletes `DEST\<folder>` with everything in it.
 - **From DOSINST**: WEDOS was called DOSINST. Install `WEDOS` from the store's list next to an installed DOSINST: started without a `WEDOS.CFG`, it copies the `DOSINST.CFG` of the `DOSINST` folder beside its own (`DOSINSTW` for WEDOSW), and once it runs it removes `DEST\DOSINST`.
@@ -119,7 +123,7 @@ The code is in layers; each one uses only the ones below it, and only through th
 
 | Folder | Layer |
 |---|---|
-| `SOURCE/model` | The data and its rules, no I/O: `Program`, `ProgramList`, `Manifest` (FILES.LST), `InstallList` (INSTALL.LST), `Config`, `BuildProfile` (what differs between the DOS and the Win32 build). |
+| `SOURCE/model` | The data and its rules, no I/O: `Program`, `ProgramList`, `Manifest` (FILES.LST), `InstallList` (INSTALL.LST), `GameMetadata` (the METADATA.INI for GMENU), `Config`, `BuildProfile` (what differs between the DOS and the Win32 build). |
 | `SOURCE/repository` | Interfaces of the storage: the store on the server (`RemoteProgramRepository`), the installed programs, the staging area of an install, the configuration. Their implementations: `repository/ftp` (the store over FTP) and `repository/fs` (the disk). |
 | `SOURCE/service` | What WEDOS does: `CatalogService` (the program list), `InstallService` (download, check, replace, delete the stale files, update itself), `RemoveService`. |
 | `SOURCE/controller` | The menu (`MenuController`) and the command line (`CliController`): keys and commands become service calls. |
