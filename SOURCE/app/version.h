@@ -1,6 +1,6 @@
 #ifndef WEDOS_APP_VERSION_H
 #define WEDOS_APP_VERSION_H
 
-static const char Version[] = "0.7.1";
+static const char Version[] = "0.8.0";
 
 #endif
