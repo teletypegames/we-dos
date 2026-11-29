@@ -1,5 +1,5 @@
 /*
-   WEDOS.EXE: the DOS machine (mTCP, video memory, BIOS keyboard). The test build
+   WEDOSW.EXE: the Win32 machine (Winsock, a console of its own). The test build
    (build.sh test) takes the menu's keys from TESTKEYS and saves the screen to SCREEN.BIN
    when they run out.
 */
@@ -8,19 +8,22 @@
 
 #include "app/wedos.h"
 #include "app/version.h"
-#include "lib/platform/dos/bios_keyboard.h"
-#include "lib/platform/dos/dos_file_system.h"
-#include "lib/platform/dos/dos_screen.h"
+#include "lib/platform/win32/console_keyboard.h"
+#include "lib/platform/win32/console_screen.h"
+#include "lib/platform/win32/win32_clock.h"
+#include "lib/platform/watcom/dos_file_system.h"
 #include "lib/platform/stdio_text_output.h"
 #include "lib/testing/scripted_keyboard.h"
 #include "lib/testing/screen_dump.h"
 #include "lib/ui/keys.h"
 #include "model/build_profile.h"
-#include "platform/dos/dos_self_updater.h"
+#include "platform/win32/win32_self_updater.h"
 #include "platform/exe_dir.h"
-#include "platform/dos/mtcp_network.h"
+#include "platform/win32/winsock_network.h"
 
-static const BuildProfile Profile = { "DOS", "WEDOS", "WEDOSW", Version, false, "WEDOS Store", "DOSINST" };
+static const BuildProfile Profile = {
+  "WIN32", "WEDOSW", "WEDOS", Version, true, "WEDOS Store for Windows", "DOSINSTW"
+};
 
 class DumpAndEsc : public ScriptEnd {
 public:
@@ -36,17 +39,17 @@ private:
 };
 
 int main( int argc, char *argv[] ) {
-  static MtcpNetwork network;
-  static MtcpClock clock;
+  static WinsockNetwork network;
+  static Win32Clock clock;
   static DosFileSystem fs;
-  static DosScreen screen( DosScreen::KeepMode );
-  static DosSelfUpdater updater;
+  static ConsoleScreen screen;
+  static Win32SelfUpdater updater;
   static StdioTextOutput out;
 #ifdef TEST
   static DumpAndEsc end( screen, fs );
   static ScriptedKeyboard keyboard( getenv( "TESTKEYS" ), end );
 #else
-  static BiosKeyboard keyboard;
+  static ConsoleKeyboard keyboard;
 #endif
   static char selfDir[128];
   exeDir( argv[0], selfDir, sizeof( selfDir ) );

@@ -113,7 +113,7 @@ It builds both executables from the same layers; only the platform under them di
 | | DOS: `WEDOS.EXE` | Win32: `WEDOSW.EXE` |
 |---|---|---|
 | Code | 16-bit, 8086, large model | 32-bit, 386, Windows 95 and later |
-| Entry | `SOURCE/main_dos.cpp` | `SOURCE/main_win32.cpp` |
+| Entry | `SOURCE/main_wedos.cpp` | `SOURCE/main_wedosw.cpp` |
 | Network | mTCP (`SOURCE/MTCP`) over a packet driver: `platform/dos/mtcp_network` | Winsock 1.1: `platform/win32/winsock_network` |
 | Screen, keys | video memory, BIOS (`lib/platform/dos`) | a console screen buffer of its own (`lib/platform/win32`) |
 
@@ -154,7 +154,7 @@ To try it against a local server, start `FTP_ROOT=SOURCE/test/repo python3 SOURC
 
 ## Releases
 
-Woodpecker (`.woodpecker.yaml`, a `platform: dos` marker) runs the pipeline the WarpEngine of teletypegames.org serves, with the commands of the [dos-tools](https://git.teletypegames.org/build/dos-tools) builder image (Open Watcom, DOSBox Staging, Wine, clang-format): on every push `dos-check` (the code style, the layers and the unit tests), `dos-build` (`SOURCE/build.sh`) and `dos-test` (`SOURCE/test/run.sh` and `SOURCE/test/runw32.sh`). The `vX.Y.Z` tag of a release publishes a Gitea release with `RELEASE_NOTES.md` as its text and four files: `WEDOS-vX.Y.Z.zip` and `WEDOSW-vX.Y.Z.zip` (the folders to install on DOS and on Windows) and `WEDOS.EXE` and `WEDOSW.EXE` (to update an installed one by hand), and publishes the release to the WarpEngine catalog, whose DOS directory feed is the store: the engine puts both builds there (the `WEDOS` and `WEDOSW` folders, without `WEDOS.CFG`), so installed copies update themselves. What a release holds is the `dos` block of `metadata.json`.
+Woodpecker (`.woodpecker.yaml`, a `platform: dos` marker) runs the pipeline the WarpEngine of teletypegames.org serves, with the commands of the [dos-tools](https://git.teletypegames.org/build/dos-tools) builder image (Open Watcom, DOSBox Staging, Wine, clang-format): on every push `dos-check` (the code style and the host unit tests: `format: clang-format`, `test: host` in the marker) and `dos-build`, which builds `programs: WEDOS WEDOSW` from `SOURCE/main_wedos.cpp` and `SOURCE/main_wedosw.cpp` by the image's source conventions; the layer check and the DOSBox/Wine tests run locally. The `vX.Y.Z` tag of a release publishes a Gitea release with `RELEASE_NOTES.md` as its text and four files: `WEDOS-vX.Y.Z.zip` and `WEDOSW-vX.Y.Z.zip` (the folders to install on DOS and on Windows) and `WEDOS.EXE` and `WEDOSW.EXE` (to update an installed one by hand), and publishes the release to the WarpEngine catalog, whose DOS directory feed is the store: the engine puts both builds there (the `WEDOS` and `WEDOSW` folders, without `WEDOS.CFG`), so installed copies update themselves. What a release holds is the `dos` block of `metadata.json`.
 
 A release is a raised version: raise `version` in `metadata.json` together with `Version` in `SOURCE/app/version.h` (the two have to match), and push it to master. The pipeline tags the commit `vX.Y.Z` itself, and that tag's pipeline makes the release. A push that leaves the version as it is only builds and tests; a tag made by hand still works, but has to match the version. Off master a push builds a `dev-` version, which never reaches the store.
 

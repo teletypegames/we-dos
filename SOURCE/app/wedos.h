@@ -1,5 +1,5 @@
 /*
-   WEDOS without its platform: main_dos.cpp and main_win32.cpp give it the machine,
+   WEDOS without its platform: main_wedos.cpp and main_wedosw.cpp give it the machine,
    this puts the layers together and runs the menu or a command.
 */
 
