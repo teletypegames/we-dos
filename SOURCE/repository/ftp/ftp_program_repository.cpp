@@ -2,12 +2,12 @@
 #include <string.h>
 
 #include "ftp_program_repository.h"
-#include "../../lib/core/error.h"
-#include "../../lib/core/name_list.h"
-#include "../../lib/core/progress.h"
-#include "../../lib/core/str.h"
-#include "../../lib/net/byte_sink.h"
-#include "../../lib/platform/network.h"
+#include "../../lib/doslib/core/error.h"
+#include "../../lib/doslib/core/name_list.h"
+#include "../../lib/doslib/core/progress.h"
+#include "../../lib/doslib/core/str.h"
+#include "../../lib/doslib/net/byte_sink.h"
+#include "../../lib/doslib/platform/network.h"
 #include "../../model/config.h"
 #include "../../model/manifest.h"
 #include "../../model/program.h"

@@ -2,11 +2,11 @@
 #include <string.h>
 
 #include "fakes.h"
-#include "../../lib/core/crc32.h"
-#include "../../lib/core/error.h"
-#include "../../lib/core/name_list.h"
-#include "../../lib/core/str.h"
-#include "../../lib/net/byte_sink.h"
+#include "../../lib/doslib/core/crc32.h"
+#include "../../lib/doslib/core/error.h"
+#include "../../lib/doslib/core/name_list.h"
+#include "../../lib/doslib/core/str.h"
+#include "../../lib/doslib/net/byte_sink.h"
 
 FakeStore::FakeStore() : connects( 0 ), online( true ), count_( 0 ), manifestCount_( 0 ) {}
 

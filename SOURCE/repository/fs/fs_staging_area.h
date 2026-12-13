@@ -2,7 +2,7 @@
 #define WEDOS_REPOSITORY_FS_STAGING_AREA_H
 
 #include "../staging_area.h"
-#include "../../lib/net/file_sink.h"
+#include "../../lib/doslib/net/file_sink.h"
 
 class Error;
 class FileSystem;

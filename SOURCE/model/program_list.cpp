@@ -1,7 +1,7 @@
 #include <stdlib.h>
 
 #include "program_list.h"
-#include "../lib/core/str.h"
+#include "../lib/doslib/core/str.h"
 
 ProgramList::ProgramList() : count_( 0 ) {
   for ( int i = 0; i < Capacity; i++ ) items_[i] = NULL;

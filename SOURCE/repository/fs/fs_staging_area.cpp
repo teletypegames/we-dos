@@ -1,9 +1,9 @@
 #include <string.h>
 
 #include "fs_staging_area.h"
-#include "../../lib/core/error.h"
-#include "../../lib/core/str.h"
-#include "../../lib/platform/file_system.h"
+#include "../../lib/doslib/core/error.h"
+#include "../../lib/doslib/core/str.h"
+#include "../../lib/doslib/platform/file_system.h"
 #include "../../model/install_list.h"
 #include "../../model/program.h"
 

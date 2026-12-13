@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "win32_self_updater.h"
-#include "../../lib/core/str.h"
+#include "../../lib/doslib/core/str.h"
 
 static void newName( const char *exe, char *out ) {
   strcpy( out, exe );

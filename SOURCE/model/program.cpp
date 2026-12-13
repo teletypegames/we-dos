@@ -1,8 +1,8 @@
 #include <string.h>
 
 #include "program.h"
-#include "../lib/core/ini.h"
-#include "../lib/core/str.h"
+#include "../lib/doslib/core/ini.h"
+#include "../lib/doslib/core/str.h"
 
 const char *statusText( InstallStatus status ) {
   static const char *const texts[] = { "new", "installed", "UPDATE", "local only" };

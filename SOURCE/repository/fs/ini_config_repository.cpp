@@ -1,9 +1,9 @@
 #include <string.h>
 
 #include "ini_config_repository.h"
-#include "../../lib/core/error.h"
-#include "../../lib/core/str.h"
-#include "../../lib/platform/file_system.h"
+#include "../../lib/doslib/core/error.h"
+#include "../../lib/doslib/core/str.h"
+#include "../../lib/doslib/platform/file_system.h"
 #include "../../model/config.h"
 
 IniConfigRepository::IniConfigRepository( FileSystem &fs, const char *selfDir, const char *formerFolder, Error &error )

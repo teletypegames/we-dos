@@ -1,8 +1,8 @@
 #include <string.h>
 
 #include "game_metadata.h"
-#include "../lib/core/ini.h"
-#include "../lib/core/str.h"
+#include "../lib/doslib/core/ini.h"
+#include "../lib/doslib/core/str.h"
 
 bool GameMetadata::isReplaceable( const char *text ) {
   if ( text == NULL ) return true;

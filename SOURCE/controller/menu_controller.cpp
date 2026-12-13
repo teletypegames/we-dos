@@ -2,10 +2,10 @@
 #include <string.h>
 
 #include "menu_controller.h"
-#include "../lib/core/error.h"
-#include "../lib/platform/idle.h"
-#include "../lib/platform/keyboard.h"
-#include "../lib/ui/keys.h"
+#include "../lib/doslib/core/error.h"
+#include "../lib/doslib/platform/idle.h"
+#include "../lib/doslib/platform/keyboard.h"
+#include "../lib/doslib/ui/keys.h"
 #include "../model/build_profile.h"
 #include "../model/config.h"
 #include "../model/program_list.h"

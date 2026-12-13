@@ -1,8 +1,8 @@
 #include <stddef.h>
 
 #include "remove_service.h"
-#include "../lib/core/error.h"
-#include "../lib/core/str.h"
+#include "../lib/doslib/core/error.h"
+#include "../lib/doslib/core/str.h"
 #include "../model/build_profile.h"
 #include "../model/program.h"
 #include "../repository/installed_program_repository.h"

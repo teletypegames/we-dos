@@ -1,9 +1,9 @@
 #include <string.h>
 
 #include "catalog_service.h"
-#include "../lib/core/error.h"
-#include "../lib/core/name_list.h"
-#include "../lib/core/str.h"
+#include "../lib/doslib/core/error.h"
+#include "../lib/doslib/core/name_list.h"
+#include "../lib/doslib/core/str.h"
 #include "../model/build_profile.h"
 #include "../model/program_list.h"
 #include "../repository/installed_program_repository.h"

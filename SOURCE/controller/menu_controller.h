@@ -6,7 +6,7 @@
 #ifndef WEDOS_CONTROLLER_MENU_CONTROLLER_H
 #define WEDOS_CONTROLLER_MENU_CONTROLLER_H
 
-#include "../lib/ui/list_cursor.h"
+#include "../lib/doslib/ui/list_cursor.h"
 
 class CatalogService;
 class Error;

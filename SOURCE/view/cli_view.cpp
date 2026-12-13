@@ -1,8 +1,8 @@
 #include <string.h>
 
 #include "cli_view.h"
-#include "../lib/core/error.h"
-#include "../lib/platform/text_output.h"
+#include "../lib/doslib/core/error.h"
+#include "../lib/doslib/platform/text_output.h"
 #include "../model/build_profile.h"
 #include "../model/program_list.h"
 

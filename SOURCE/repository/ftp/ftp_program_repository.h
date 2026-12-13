@@ -2,7 +2,7 @@
 #define WEDOS_REPOSITORY_FTP_PROGRAM_REPOSITORY_H
 
 #include "../remote_program_repository.h"
-#include "../../lib/net/ftp_client.h"
+#include "../../lib/doslib/net/ftp_client.h"
 
 class Clock;
 class Error;

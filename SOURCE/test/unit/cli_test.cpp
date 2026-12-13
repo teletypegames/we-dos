@@ -2,10 +2,10 @@
 
 #include "fakes.h"
 #include "../../controller/cli_controller.h"
-#include "../../lib/core/error.h"
-#include "../../lib/platform/text_output.h"
-#include "../../lib/testing/host/fake_file_system.h"
-#include "../../lib/testing/host/minitest.h"
+#include "../../lib/doslib/core/error.h"
+#include "../../lib/doslib/platform/text_output.h"
+#include "../../lib/doslib/testing/host/fake_file_system.h"
+#include "../../lib/doslib/testing/host/minitest.h"
 #include "../../model/build_profile.h"
 #include "../../model/program_list.h"
 #include "../../repository/fs/fs_installed_program_repository.h"
@@ -56,10 +56,10 @@ TEST( cliListAndInstallPrintTheResults ) {
 }
 
 #include "../../controller/menu_controller.h"
-#include "../../lib/platform/idle.h"
-#include "../../lib/testing/host/memory_screen.h"
-#include "../../lib/testing/scripted_keyboard.h"
-#include "../../lib/ui/canvas.h"
+#include "../../lib/doslib/platform/idle.h"
+#include "../../lib/doslib/testing/host/memory_screen.h"
+#include "../../lib/doslib/testing/scripted_keyboard.h"
+#include "../../lib/doslib/ui/canvas.h"
 #include "../../model/config.h"
 #include "../../view/menu_view.h"
 

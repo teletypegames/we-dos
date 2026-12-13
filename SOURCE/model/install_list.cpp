@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "install_list.h"
-#include "../lib/core/str.h"
+#include "../lib/doslib/core/str.h"
 
 InstallList::InstallList( const char *text ) : text_( text ), pos_( text ) {}
 

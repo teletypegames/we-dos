@@ -5,7 +5,7 @@
 #ifndef WEDOS_TEST_FAKES_H
 #define WEDOS_TEST_FAKES_H
 
-#include "../../lib/core/progress.h"
+#include "../../lib/doslib/core/progress.h"
 #include "../../platform/self_updater.h"
 #include "../../repository/remote_program_repository.h"
 

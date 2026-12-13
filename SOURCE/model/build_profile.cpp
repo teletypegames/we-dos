@@ -1,5 +1,5 @@
 #include "build_profile.h"
-#include "../lib/core/str.h"
+#include "../lib/doslib/core/str.h"
 
 bool BuildProfile::accepts( const char *programPlatform ) const {
   if ( *programPlatform == 0 || cmpi( programPlatform, platform ) == 0 ) return true;

@@ -3,9 +3,9 @@
 #include <string.h>
 
 #include "menu_view.h"
-#include "../lib/core/error.h"
-#include "../lib/ui/canvas.h"
-#include "../lib/ui/list_cursor.h"
+#include "../lib/doslib/core/error.h"
+#include "../lib/doslib/ui/canvas.h"
+#include "../lib/doslib/ui/list_cursor.h"
 #include "../model/build_profile.h"
 #include "../model/config.h"
 #include "../model/program_list.h"

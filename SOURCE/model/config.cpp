@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "config.h"
-#include "../lib/core/ini.h"
+#include "../lib/doslib/core/ini.h"
 
 Config::Config() : port( 21 ) {
   server[0] = 0;
